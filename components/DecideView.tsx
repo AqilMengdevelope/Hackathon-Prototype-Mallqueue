@@ -116,6 +116,7 @@ export function DecideView({ params }: { params: Params }) {
   const [expanded,setExpanded]=useState(false);
   // A manager's local UI choice is not the shared booking-service approval.
   const [showTimedEntry, setShowTimedEntry] = useState(false);
+  const timedChoiceRef = useRef<HTMLDivElement>(null);
   const timedEntryRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     try { setShowTimedEntry(sessionStorage.getItem("jafaluan_timed_entry_controls") === "shown"); } catch { /* Storage may be disabled. */ }
@@ -350,18 +351,6 @@ export function DecideView({ params }: { params: Params }) {
 
 
 
-      {/* Show booking operations only after a manager chooses this approach. */}
-      {showTimedEntry && (
-        <div ref={timedEntryRef} className="scroll-mt-4 space-y-2" role="region" aria-label="Timed-entry controls">
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3">
-            <p className="text-sm text-slate-600">Timed entry selected. Check the supervisor approval status below before directing visitors to book.</p>
-            <button type="button" onClick={hideTimedEntry} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Hide timed-entry controls</button>
-            <p className="w-full text-xs text-slate-500">Hiding these controls does not close timed entry or cancel existing bookings.</p>
-          </div>
-          <TimedEntryPanel />
-        </div>
-      )}
-
       {/* 3D forecast + simulation result */}
       <div className="grid gap-5 lg:grid-cols-12">
         <section className={"overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm lg:col-span-8 heroFloor"+(expanded?" bf-expanded":"")}>
@@ -573,14 +562,22 @@ export function DecideView({ params }: { params: Params }) {
           selected={selected ?? focusIds[0] ?? null}
           onSelect={(id) => {
             setSelected(id);
-            if(!approvals.length){setMode(id==="wait"?"none":"plan");setPreview(PREVIEW);document.querySelector(".desk")?.scrollIntoView({behavior:"smooth"});}
+            if (!approvals.length) {
+              setMode(id === "wait" ? "none" : "plan");
+              setPreview(PREVIEW);
+            }
+            if (id === "timed_tickets") {
+              requestAnimationFrame(() => timedChoiceRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+            } else if (!approvals.length) {
+              document.querySelector(".desk")?.scrollIntoView({ behavior: "smooth" });
+            }
           }}
         />
         {selected === "timed_tickets" && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-200 bg-cyan-50 p-4">
+          <div ref={timedChoiceRef} className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-200 bg-cyan-50 p-4">
             <div className="min-w-0 flex-1 text-sm text-navy">
               <p className="font-semibold">Choose timed entry</p>
-              <p className="mt-1">{showTimedEntry ? "Controls are already shown above. Previewing other options will not cancel tickets." : "Show the QR, approval and check-in controls only if you want to use this approach. This does not open visitor bookings automatically."}</p>
+              <p className="mt-1">{showTimedEntry ? "Controls are shown below. Previewing other options will not cancel tickets." : "Show the QR, approval and check-in controls only if you want to use this approach. This does not open visitor bookings automatically."}</p>
               {timedEntryOption?.unavailable_reason && <p className="mt-1">{timedEntryOption?.unavailable_reason}</p>}
             </div>
             <button type="button" disabled={!showTimedEntry && !timedEntryOption?.available} onClick={() => {
@@ -591,6 +588,18 @@ export function DecideView({ params }: { params: Params }) {
         )}
         <p className={`mt-3 text-sm ${rec.risk ? "font-semibold text-alert-ink" : "text-slate-700"}`}>{rec.why}</p>
       </div>
+
+      {/* Show booking operations only after a manager chooses this approach. */}
+      {showTimedEntry && (
+        <div ref={timedEntryRef} className="scroll-mt-4 space-y-2" role="region" aria-label="Timed-entry controls">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3">
+            <p className="text-sm text-slate-600">Timed entry selected. Check the supervisor approval status below before directing visitors to book.</p>
+            <button type="button" onClick={hideTimedEntry} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Hide timed-entry controls</button>
+            <p className="w-full text-xs text-slate-500">Hiding these controls does not close timed entry or cancel existing bookings.</p>
+          </div>
+          <TimedEntryPanel />
+        </div>
+      )}
 
       {/* Forecast chart */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
