@@ -18,6 +18,7 @@ export default function VisionView({onCount}:{onCount:(v:number)=>void}){
  const vid=useRef<HTMLVideoElement>(null),model=useRef<ObjectDetector|null>(null),start=useRef<number[]|null>(null);
  const [src,setSrc]=useState(sample),[zone,setZone]=useState<Zone>(initial),[paused,setPaused]=useState(true),[down,setDown]=useState(false);
  const [error,setError]=useState(""),[ready,setReady]=useState(false),[sec,setSec]=useState(0);
+ const [attempt,retry]=useState(0),[slow,setSlow]=useState(false),[loadFailed,setLoadFailed]=useState(false);
  const [frame,setFrame]=useState<{boxes:Box[];tracks:DetectionTrack[];ms:number;t:number}|null>(null);
  const tracker=useRef(emptyTracker());
  const [showUncertainty,setShowUncertainty]=useState(true),[showLabels,setShowLabels]=useState(true);
@@ -68,10 +69,19 @@ export default function VisionView({onCount}:{onCount:(v:number)=>void}){
    finally{busy=false}
   }
   probe.current=detect;
-  (instance??=detector()).then(m=>{if(!stop){model.current=m;setReady(true);detect()}}).catch(()=>{instance=undefined;if(!stop)setError("Detector could not start. Use the local launcher and open this page in Chrome.")});
+  setSlow(false);
+  setLoadFailed(false);
+  const warning = window.setTimeout(() => { if (!stop && !model.current) setSlow(true); }, 8000);
+  const loading = instance ??= detector();
+  loading.then(m => {
+   if (!stop) { model.current=m; setReady(true); setSlow(false); detect(); }
+  }).catch(() => {
+   if (instance === loading) instance=undefined;
+   if (!stop) { setLoadFailed(true); setError("Detector download or startup failed. Check the connection and retry."); }
+  });
   const timer=setInterval(detect,240);
-  return ()=>{stop=true;clearInterval(timer);v.removeEventListener("seeking",resetTracking)};
- },[src,down]);
+  return ()=>{stop=true;clearInterval(timer);clearTimeout(warning);v.removeEventListener("seeking",resetTracking)};
+ },[src,down,attempt]);
  useEffect(()=>()=>{if(src.startsWith("blob:"))URL.revokeObjectURL(src)},[src]);
  function change(url:string,label:string){vid.current?.pause();setFrame(null);setError("");setDown(false);setZone(url===sample?initial:[.06,.08,.94,.97]);setSec(0);setName(label);setSrc(url);mark("");setChecked([]);setConfirm(false)}
  const boxes=frame?.boxes||[],tracks=frame?.tracks||[];
@@ -102,8 +112,9 @@ export default function VisionView({onCount}:{onCount:(v:number)=>void}){
         {showLabels&&(inZone||track.status==="lost")&&<span className={b.y<.07?"below":""}>{label}</span>}<i/>
        </div>;
       })}</>}
-     {(!valid)&&<div className="vcover">{down?"Unknown · Check the camera":error||"Preparing local detector…"}</div>}
+     {(!valid)&&<div className="vcover">{down?"Unknown · Check the camera":error||(slow?"Still loading the on-device detector. First use downloads the model and vision runtime.":"Preparing local detector…")}</div>}
     </div>
+    {loadFailed && !down && <button type="button" onClick={()=>{setError("");retry(n=>n+1)}}>Retry detector</button>}
     <div className="transport"><button disabled={down||!!error||!ready} onClick={()=>v?.paused?v.play().catch(()=>setError("Could not play this clip.")):v?.pause()}>{paused?"Play":"Pause"}</button>
     <button disabled={down||!!error||!ready} onClick={()=>{if(v){v.currentTime=0;setConfirm(false);void v.play().catch(()=>setError("Could not replay this clip."))}}}>Replay</button>
     <input type="range" aria-label="Video time" min="0" step=".04" max={v?.duration&&isFinite(v.duration)?v.duration:17} value={sec} disabled={down||!!error} onChange={e=>{if(v){v.pause();v.currentTime=+e.target.value;setSec(+e.target.value);setConfirm(false)}}}/><b>{sec.toFixed(1)} s</b></div>

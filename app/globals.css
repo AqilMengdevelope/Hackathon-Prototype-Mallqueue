@@ -105,3 +105,16 @@ body:has(main>div:not([hidden]) .bf-expanded){overflow:hidden}
 .bf-replay.bf-expanded{position:fixed;inset:12px;z-index:100;box-shadow:0 0 0 110vw #071e39a8;display:flex;flex-direction:column;overflow:auto}
 .bf-replay.bf-expanded svg[role=img]{max-height:calc(100vh - 220px)}
 @media(max-width:700px){.bf-replay.bf-expanded{inset:3px}}
+
+@media (max-width: 767px) {
+  header nav[aria-label="Views"] button { text-align: center; white-space: nowrap; }
+  .option-table, .option-table tbody, .option-table tr { display: block; }
+  .option-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .option-table td { display: grid; grid-template-columns: 6rem 1fr; gap: .35rem; text-align: left; padding: .3rem; }
+  .option-table td::before { content: attr(data-label); font-size: .75rem; color: #475569; }
+  .option-table td > :nth-child(n+2) { grid-column: 2; }
+  .outcome-table, .outcome-table tbody, .outcome-table tr { display: block; }
+  .outcome-table thead, .outcome-table tr[data-mobile-selected="false"] { display: none; }
+  .outcome-table td { display: flex; justify-content: space-between; gap: .5rem; padding: .35rem; border-bottom: 1px solid #e2e8f0; }
+  .outcome-table td::before { content: attr(data-label); color: #475569; }
+}

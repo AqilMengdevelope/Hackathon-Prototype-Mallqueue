@@ -270,6 +270,7 @@ export function ReplayView({ index, params, summary, active = true, replayEntry 
   return (
     <div className="space-y-4" data-replay-scenario={scenario}>
       <Card title="Replay a launch day" label="REPLAY · SIMULATED">
+        <p className="mb-3 text-sm text-slate-600">Compare saved policies across a full launch day. Use Decision Desk to try an intervention at the current minute.</p>
         <div className="flex flex-wrap items-end gap-4">
           <label className="text-sm">
             <span className="block text-[11px] uppercase tracking-wide text-slate-500">Scenario</span>

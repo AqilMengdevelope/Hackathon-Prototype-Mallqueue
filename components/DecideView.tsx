@@ -199,8 +199,12 @@ export function DecideView({ params }: { params: Params }) {
     : null;
 
   const walkStatus = walkwayDownAt !== null ? "unknown" : "live";
-  const text = alertText(result, params, { freshnessS: walkStatus === "live" ? b.last_observation_s : null, confidence: null, walkwayStatus: walkStatus });
-  const level: Level = result.reach_at === null ? "ok" : rec.risk ? "alert" : "watch";
+  const settingUp = planEffective !== null && m.now < planEffective;
+  const monitoringPlan = approvals.length > 0 && rec.ids.includes("wait");
+  const text = settingUp && walkStatus === "live" && result.reach_at === null
+    ? `Approved · setup in progress until ${clock(planEffective)}. Keep monitoring the current queue.`
+    : alertText(result, params, { freshnessS: walkStatus === "live" ? b.last_observation_s : null, confidence: null, walkwayStatus: walkStatus });
+  const level: Level = rec.risk ? "alert" : settingUp || result.reach_at !== null ? "watch" : "ok";
   const net = (m.ticketsNow ? Math.min(arrivals, admit) : arrivals) - m.servedNow;
   const spillNow = Math.max(0, Math.round(m.waitingNow - m.spaceNow));
   const spaceLeft = Math.max(0, Math.round(m.spaceNow - m.waitingNow));
@@ -245,11 +249,11 @@ export function DecideView({ params }: { params: Params }) {
     { name: "Cameras", detail: walkStatus === "live" ? "3 zones live" : "walkway down", level: walkStatus === "live" ? "ok" : "unknown" },
     { name: "U Mobile 5G", detail: walkStatus === "live" ? `simulated · ${b.last_observation_s} s` : "walkway: no data", level: walkStatus === "live" ? "ok" : "unknown" },
     { name: "Zone counts", detail: `${Math.round(m.waitingNow)} waiting · ${arrivals}/min in`, level: "ok" },
-    { name: "Forecast", detail: result.reach_at_clock ? `full at ${result.reach_at_clock}` : "no spill", level: result.reach_at === null ? "ok" : "watch" },
-    { name: "Simulator", detail: rec.ids[0] === "wait" ? "no action needed" : `${rec.label} · RM${rec.cost_rm}`, level: rec.risk ? "alert" : "ok" },
+    { name: "Forecast", detail: result.reach_at_clock ? `full at ${result.reach_at_clock}` : settingUp ? "clear if setup finishes on time" : "no spill forecast", level: result.reach_at === null && !settingUp ? "ok" : "watch" },
+    { name: "Simulator", detail: monitoringPlan ? "monitor approved plan" : rec.ids[0] === "wait" ? "no action needed" : `${rec.label} · RM${rec.cost_rm}`, level: rec.risk ? "alert" : "ok" },
     { name: "Supervisor", detail: approvals.length ? `approved ${clock(now0 + approvals[approvals.length - 1].at)}` : recActs.length ? `decide by ${rec.latest_start_clock ?? "now"}` : "nothing to approve", level: approvals.length ? "ok" : recActs.length ? "watch" : "ok", active: !approvals.length && recActs.length > 0 },
     { name: "Action", detail: planEffective ? (m.now >= planEffective ? "in place" : `in place by ${clock(planEffective)}`) : "staff · reroute · timed entry", level: planEffective ? (m.now >= planEffective ? "ok" : "watch") : "idle" },
-    { name: "Verify", detail: !planEffective ? "after acting" : walkStatus !== "live" ? "staff confirm walkway" : verifyDone ? (spillNow === 0 ? "walkway + entrance clear" : "still spilling") : `check at ${clock(planEffective + 10)}`, level: !planEffective ? "idle" : walkStatus !== "live" ? "unknown" : verifyDone ? (spillNow === 0 ? "ok" : "alert") : "watch" },
+    { name: "Verify", detail: !planEffective ? "after acting" : walkStatus !== "live" ? "staff confirm walkway" : verifyDone ? (spillNow === 0 ? "modelled aisle clear · check entrance" : "still spilling") : `check at ${clock(planEffective + 10)}`, level: !planEffective ? "idle" : walkStatus !== "live" ? "unknown" : verifyDone ? (spillNow === 0 ? "ok" : "alert") : "watch" },
   ];
 
   // Chart rows.
@@ -284,7 +288,7 @@ export function DecideView({ params }: { params: Params }) {
                   entranceUnknown: false,
                   tick: k,
                 };
-  const statusTitle = walkStatus !== "live" ? "Walkway unknown" : spillNow > 0 ? `${spillNow} in the walkway` : `Clear at ${clock(m.now)}`;
+  const statusTitle = walkStatus !== "live" ? "Walkway unknown" : spillNow > 0 ? `${spillNow} in the walkway` : result.reach_at_clock ? `Walkway clear now · at capacity by ${result.reach_at_clock}` : settingUp ? `Setup until ${clock(planEffective)}` : `Walkway clear at ${clock(m.now)}`;
 
   return (
     <div className="desk space-y-3">
@@ -312,7 +316,7 @@ export function DecideView({ params }: { params: Params }) {
       {/* KPIs */}
       <div className="grid grid-cols-2 divide-slate-200 rounded-2xl border border-slate-200 bg-white shadow-sm lg:grid-cols-4 lg:divide-x">
         <Kpi icon={Icon.people} label="Queue now" value={`${Math.round(m.waitingNow)}`} unit={`/ ${m.spaceNow}`} sub={spillNow > 0 ? `${spillNow} beyond the boundary` : `${spaceLeft} spaces left`} tone={spillNow > 0 ? "alert" : "ink"} />
-        <Kpi icon={Icon.trend} label="Queue growing" value={`${net > 0 ? "+" : ""}${net}`} unit="people / min" sub={`${m.ticketsNow ? Math.min(arrivals, admit) : arrivals} arrive · ${m.servedNow} served each minute`} />
+        <Kpi icon={Icon.trend} label={settingUp ? "Queue change during setup" : net > 0 ? "Queue growing" : net < 0 ? "Queue shrinking" : "Queue steady"} value={`${net > 0 ? "+" : ""}${net}`} unit="people / min" sub={`${m.ticketsNow ? Math.min(arrivals, admit) : arrivals} arrive · ${m.servedNow} served each minute`} />
         <Kpi
           icon={Icon.clock}
           label="At capacity"
@@ -322,7 +326,7 @@ export function DecideView({ params }: { params: Params }) {
           tone={result.reach_at !== null ? "watch" : "ink"}
         />
         {planEffective ? (
-          <Kpi icon={Icon.timer} label="Plan in effect" value={(clock(planEffective) as string).split(" ")[0]} unit={(clock(planEffective) as string).split(" ")[1]} sub={`Requested at ${clock(now0 + approvals[approvals.length - 1].at)}`} tone="ok" />
+          <Kpi icon={Icon.timer} label={settingUp ? "Ready at" : "Active since"} value={(clock(planEffective) as string).split(" ")[0]} unit={(clock(planEffective) as string).split(" ")[1]} sub={`Requested at ${clock(now0 + approvals[approvals.length - 1].at)}`} tone={settingUp ? "watch" : "ok"} />
         ) : recActs.length ? (
           <Kpi icon={Icon.timer} label="Decide by" value={(rec.latest_start_clock ?? clock(m.now) ?? "").split(" ")[0]} unit={(rec.latest_start_clock ?? "").split(" ")[1]} sub={rec.risk ? "No single fix in time" : `${rec.minutes_to_decide} min left · ${rec.label}`} tone={rec.risk ? "alert" : "watch"} />
         ) : (
@@ -332,7 +336,7 @@ export function DecideView({ params }: { params: Params }) {
 
       {/* Alert: zone, reason, deadline, freshness */}
       <div className={`flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 ${level === "ok" ? "border-ok bg-ok-soft" : level === "alert" ? "border-alert bg-alert-soft" : "border-watch bg-watch-soft"}`}>
-        <StatusPill level={walkStatus !== "live" ? "unknown" : level}>{walkStatus !== "live" ? "Camera" : level === "ok" ? "Clear" : level === "alert" ? "Risk" : "Alert"}</StatusPill>
+        <StatusPill level={walkStatus !== "live" ? "unknown" : level}>{walkStatus !== "live" ? "Camera" : level === "ok" ? "Clear" : level === "alert" ? "Risk" : settingUp ? "Setting up" : "Alert"}</StatusPill>
         <p className="min-w-0 flex-1 text-[15px] text-slate-900">{text}</p>
         <div className="flex flex-wrap gap-2">
           {recActs.length > 0 && !rec.risk && (
@@ -340,12 +344,12 @@ export function DecideView({ params }: { params: Params }) {
               Approve: {recActs.map((i) => acts[i].verb ?? acts[i].label).join(" + ")}
             </button>
           )}
-          <button type="button" onClick={() => changeInput(() => setAvail({ ...avail, staff: !avail.staff }))} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50">
+          {!approvals.length && <><button type="button" onClick={() => changeInput(() => setAvail({ ...avail, staff: !avail.staff }))} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50">
             {avail.staff ? "Staff unavailable" : "Staff available"}
           </button>
           <button type="button" onClick={() => changeInput(() => setAvail({ ...avail, spare_counter: !avail.spare_counter }))} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50">
             {avail.spare_counter ? "No spare counter" : "Spare counter back"}
-          </button>
+          </button></>}
         </div>
       </div>
 
@@ -476,12 +480,12 @@ export function DecideView({ params }: { params: Params }) {
           </header>
 
           {approvals.length ? (
-            <div className="mt-4 rounded-xl bg-ok-soft p-4">
-              <div className="flex items-center gap-2 font-semibold text-ok-ink">
-                <Svg d={Icon.clock} /> Approved in simulation
+            <div className={`mt-4 rounded-xl p-4 ${settingUp ? "bg-watch-soft text-watch-ink" : "bg-ok-soft text-ok-ink"}`}>
+              <div className="flex items-center gap-2 font-semibold">
+                <Svg d={Icon.clock} /> {settingUp ? `Approved · setting up until ${clock(planEffective)}` : "Active in simulation"}
               </div>
-              <div className="mt-2 text-3xl font-bold tracking-tight text-ok-ink">{planLabel}</div>
-              <p className="mt-2 text-ok-ink">
+              <div className="mt-2 text-3xl font-bold tracking-tight">{planLabel}</div>
+              <p className="mt-2">
                 {planReach === null ? `Projected to keep the walkway clear through ${clock(now0 + after)}.` : `Still reaches the walkway at ${clock(planReach)}: add another action.`}
               </p>
             </div>
@@ -557,6 +561,7 @@ export function DecideView({ params }: { params: Params }) {
         </div>
         <OptionsTable
           options={result.options}
+          monitorApproved={monitoringPlan}
           recommendedIds={rec.ids}
           noSpill={result.reach_at === null}
           selected={selected ?? focusIds[0] ?? null}
@@ -586,7 +591,7 @@ export function DecideView({ params }: { params: Params }) {
             }} className="rounded-lg bg-navy px-4 py-2.5 text-sm font-semibold text-white hover:bg-navy-2 disabled:cursor-not-allowed disabled:opacity-50">{showTimedEntry ? "View timed-entry controls" : "Use timed entry"}</button>
           </div>
         )}
-        <p className={`mt-3 text-sm ${rec.risk ? "font-semibold text-alert-ink" : "text-slate-700"}`}>{rec.why}</p>
+        <p className={`mt-3 text-sm ${rec.risk ? "font-semibold text-alert-ink" : "text-slate-700"}`}>{monitoringPlan ? "Continue the approved plan and check the walkway and entrance." : rec.why}</p>
       </div>
 
       {/* Show booking operations only after a manager chooses this approach. */}

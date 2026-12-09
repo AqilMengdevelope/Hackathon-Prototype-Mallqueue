@@ -35,7 +35,7 @@ export function BoothMap({s,onClose,counterStatus}:{s:IsoState;onClose:()=>void;
     <iframe ref={frame} title="Jafaluan 40-booth hall and queue" src="/vision/booth-map/hall" onLoad={send}/>
     <div className="bf-caption">
       <strong>{counterStatus??(s.secondCounter?"2 counters open":s.spareCounter?"1 counter open":"1 counter · spare unavailable")}{s.timedTickets?" · Timed entry":""}{s.extraSpaces>0?" · "+s.extraSpaces+" extra spaces":""}</strong>
-      <span>Jafaluan hall · 40 booths · Only Pop-up A is simulated{(s.capacity+s.extraSpaces>110||(!s.walkwayUnknown&&s.spill>100)||s.passing>40||s.loiterers>24)?" · Markers sampled":""}</span>
+      <span>Jafaluan hall · 40 booths in 8 categories · Only Pop-up A is simulated{(s.capacity+s.extraSpaces>110||(!s.walkwayUnknown&&s.spill>100)||s.passing>40||s.loiterers>24)?" · Markers sampled":""}</span>
     </div>
   </div>;
 }

@@ -89,3 +89,16 @@
 .kaizen button:focus-visible,.kaizen input:focus-visible,.kaizen select:focus-visible{outline:3px solid #129ec2;outline-offset:2px}
 @media(max-width:1110px){.k-grid{grid-template-columns:1fr 1fr}.k-score{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.5fr;gap:0 22px;align-items:center}.k-score table{grid-column:2;grid-row:1/4}.k-score p{margin:0}.k-key span:last-child{margin-left:0}.k-board th,.k-board td{padding:9px}.k-inputs label{grid-template-columns:1fr}}
 @media(max-width:740px){.k-grid,.k-bottom,.k-score{display:flex;flex-direction:column}.k-score{align-items:stretch}.k-transport input{order:5;flex-basis:100%}.k-transport button,.k-segment button{font-size:12px;padding:7px}.k-transport{gap:6px}.k-transport .k-play{width:68px}.k-controls{gap:8px}.k-controls select{min-width:130px}.k-key{gap:6px 12px}.k-title h2{font-size:21px}.k-board header{gap:10px}.k-detail{max-width:400px}.k-switch{gap:12px}.k-switch button{font-size:13px}.k-cell b{font-size:11px}.k-scroll{background:linear-gradient(90deg,#fff,#f8fbff)}}
+
+@media (max-width: 740px) {
+  .k-board table, .k-board tbody, .k-board tr { display: block; width: 100%; white-space: normal; }
+  .k-board thead { display: none; }
+  .k-board tbody th { display: block; }
+  .k-board tbody th button { width: 100%; min-height: 40px; }
+  .k-board tbody td[data-label] { display: none; }
+  .k-board tbody.open td[data-label], .k-board tbody td[data-label="Suggested action"] {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .k-board td[data-label]::before { content: attr(data-label); color: #496079; font-size: 12px; }
+  .k-board td[colspan] { display: block; }
+}

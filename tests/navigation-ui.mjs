@@ -48,7 +48,7 @@ try {
     await page.getByRole('heading', { name: 'Replay a launch day', exact: true }).waitFor();
     const nav = page.getByRole('navigation', { name: 'Views', exact: true });
     const names = ['Decision Desk', 'AI Monitoring', 'Launch Replay & Outcomes', 'Layout & Kaizen'];
-    assert.deepEqual(await nav.getByRole('button').allTextContents(), names);
+    assert.deepEqual(await nav.getByRole('button').evaluateAll(items => items.map(item => item.getAttribute('aria-label'))), names);
     for (const name of names) {
       const bounds = await nav.getByRole('button', { name, exact: true }).boundingBox();
       assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= width + 1, `Tab fits at ${width}: ${name}`);

@@ -9,10 +9,10 @@ import { ResultsView } from "@/components/ResultsView";
 import { useIndex, useLaunchParams, useSummary } from "@/lib/data";
 
 const TABS = [
-  { id: "decide", label: "Decision Desk" },
-  { id: "vision", label: "AI Monitoring" },
-  { id: "replay", label: "Launch Replay & Outcomes" },
-  { id: "results", label: "Layout & Kaizen" },
+  { id: "decide", label: "Decision Desk", short: "Desk" },
+  { id: "vision", label: "AI Monitoring", short: "AI view" },
+  { id: "replay", label: "Launch Replay & Outcomes", short: "Replay" },
+  { id: "results", label: "Layout & Kaizen", short: "Layout" },
 ] as const;
 
 type Tab = (typeof TABS)[number]["id"];
@@ -48,17 +48,18 @@ export default function Page() {
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
           <BrandLogo />
           <span className="hidden h-7 w-px bg-white/20 sm:block" />
-          <span className="text-white/80">Operations dashboard</span>
-          <nav className="grid w-full grid-cols-2 gap-1 md:flex md:w-auto md:flex-wrap" aria-label="Views">
+          <a className="text-sm text-white underline" href="/timed-entry">Visitor booking</a>
+          <nav className="grid w-full grid-cols-4 gap-1 md:flex md:w-auto md:flex-wrap" aria-label="Views">
             {TABS.map((t) => (
               <button
+                aria-label={t.label}
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
                 aria-current={tab === t.id ? "page" : undefined}
                 className={`min-h-11 min-w-0 rounded-lg px-3 py-1.5 text-left text-sm leading-snug md:text-center ${tab === t.id ? "bg-white/15 font-semibold text-white" : "text-white/70 hover:bg-white/10 hover:text-white"}`}
               >
-                {t.label}
+                <span className="md:hidden">{t.short}</span><span className="hidden md:inline">{t.label}</span>
               </button>
             ))}
           </nav>
@@ -81,7 +82,7 @@ export default function Page() {
             </div>
             {/* Keep replay mounted so outcomes/tab navigation cannot reset its scenario, time or policy. */}
             <div hidden={tab !== "replay"}>
-              <ReplayView index={index} params={params} summary={summary} active={tab === "replay"} replayEntry={replayEntry} />
+              {replayEntry > 0 && <ReplayView index={index} params={params} summary={summary} active={tab === "replay"} replayEntry={replayEntry} />}
             </div>
             {tab === "results" && <ResultsView index={index} />}
           </>

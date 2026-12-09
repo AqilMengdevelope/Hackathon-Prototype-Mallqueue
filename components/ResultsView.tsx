@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Index, SummaryRow } from "@/lib/data";
 import { KaizenView } from "./KaizenView";
@@ -14,7 +15,7 @@ const SCENARIO_NAME: Record<string, string> = {
 
 const TAKEAWAY: Record<string, string> = {
   big_launch:
-    "Jafaluan warns 38 min ahead and starts timed entry before the rush: 0 blocked minutes, all 600 units sold, no second counter. Reactive acts after the walkway is already blocked. The fixed cap keeps the walkway clear but turns 729 people away and sells 447.",
+    "A fixed cap keeps the aisle clear but turns away 729 people and serves 447. Timed entry also keeps the aisle clear and serves 600.",
   stale_feed:
     "Same rush with the walkway camera down for 10 minutes. Jafaluan shows the walkway as UNKNOWN (never zero), asks staff to confirm, and the result holds.",
   busy_but_safe: "A crowded day with groups chatting near the entrance. The queue never fills its area, so Jafaluan raises no alert. The fixed cap turns people away for nothing.",
@@ -62,10 +63,12 @@ export function LaunchOutcomes({ index, summary, scenario, onScenarioChange }: {
   scenario: string;
   onScenarioChange: (scenario: string) => void;
 }) {
+  const [mobilePolicy, setMobilePolicy] = useState("laluaniq");
   const order = ["do_nothing", "reactive", "fixed_cap_50", "laluaniq", "laluaniq_constant_rate"];
   const labels: Record<string, string> = { ...index.policies, laluaniq_constant_rate: "Jafaluan, simple forecast" };
   const rows = order.map((p) => summary.find((r) => r.scenario === scenario && r.policy === p)).filter(Boolean) as SummaryRow[];
   const main = rows.filter((r) => ["reactive", "fixed_cap_50", "laluaniq"].includes(r.policy));
+  const managed = rows.find(row => row.policy === "laluaniq");
   const fmtWarn = (v: number | null) => (v === null ? "–" : v < 0 ? `${v} (late)` : `${v}`);
 
   return (
@@ -89,6 +92,7 @@ export function LaunchOutcomes({ index, summary, scenario, onScenarioChange }: {
         }
       >
         <p className="mb-4 max-w-4xl text-[15px] text-slate-800">{TAKEAWAY[scenario]}</p>
+        {managed && <p className="mb-4 rounded-lg bg-slate-50 p-3"><strong>Jafaluan · simulated:</strong> {managed.turned_away_by_cap + managed.told_no_slots_left} turned away. {managed.deferred} given a later time; {managed.deferred - managed.deferred_no_show} modelled returns and {managed.deferred_no_show} no-shows.</p>}
         <div className="grid gap-6 md:grid-cols-3">
           <MetricBars title="Walkway blocked (minutes)" rows={main} metric="walkway_blocked_min" unit="min" labels={labels} />
           <MetricBars title="Second-counter minutes" rows={main} metric="extra_counter_min" unit="min" labels={labels} />
@@ -97,8 +101,14 @@ export function LaunchOutcomes({ index, summary, scenario, onScenarioChange }: {
       </Card>
 
       <Card title="All the numbers">
+        <p className="mb-3 text-sm">Average wait here is for the single launch queue. Layout &amp; Kaizen spreads the same incoming demand across 40 booths.</p>
+        <label className="mb-2 flex items-center gap-2 text-sm md:hidden">View policy
+          <select className="rounded border p-2" value={mobilePolicy} onChange={event => setMobilePolicy(event.target.value)}>
+            {rows.map(row => <option key={row.policy} value={row.policy}>{labels[row.policy]}</option>)}
+          </select>
+        </label>
         <div className="overflow-x-auto">
-          <table className="tabular w-full text-sm">
+          <table className="outcome-table tabular w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 text-right text-[11px] uppercase tracking-wide text-slate-500">
                 <th className="py-2 pr-3 text-left font-medium">Policy</th>
@@ -119,21 +129,21 @@ export function LaunchOutcomes({ index, summary, scenario, onScenarioChange }: {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.policy} data-policy={r.policy} className={`border-b border-slate-100 text-right ${r.policy === "laluaniq" ? "bg-cyan-50/60 font-semibold" : ""}`}>
-                  <td className="py-2 pr-3 text-left">{labels[r.policy]}</td>
-                  <td className="py-2 pr-3">{r.walkway_blocked_min}</td>
-                  <td className="py-2 pr-3">{fmtWarn(r.warning_time_min)}</td>
-                  <td className="py-2 pr-3">{r.extra_counter_min}</td>
-                  <td className="py-2 pr-3">RM{r.action_cost_rm}</td>
-                  <td className="py-2 pr-3">{r.max_queue}</td>
-                  <td className="py-2 pr-3">{r.avg_wait_min} min</td>
-                  <td className="py-2 pr-3">{r.served}</td>
-                  <td className="py-2 pr-3">{r.turned_away_by_cap + (r.told_no_slots_left ?? 0)}</td>
-                  <td className="py-2 pr-3">{r.deferred}</td>
-                  <td className="py-2 pr-3">{r.people_who_left_queue}</td>
-                  <td className="py-2 pr-3">{r.entrance_congested_min}</td>
-                  <td className="py-2 pr-3">{r.false_alerts}</td>
-                  <td className="py-2">{r.missed_spills}</td>
+                <tr key={r.policy} data-policy={r.policy} data-mobile-selected={r.policy === mobilePolicy} className={`border-b border-slate-100 text-right ${r.policy === "laluaniq" ? "bg-cyan-50/60 font-semibold" : ""}`}>
+                  <td data-label="Policy" className="py-2 pr-3 text-left">{labels[r.policy]}</td>
+                  <td data-label="Walkway blocked min" className="py-2 pr-3">{r.walkway_blocked_min}</td>
+                  <td data-label="Warning min" className="py-2 pr-3">{fmtWarn(r.warning_time_min)}</td>
+                  <td data-label="2nd counter min" className="py-2 pr-3">{r.extra_counter_min}</td>
+                  <td data-label="Cost" className="py-2 pr-3">RM{r.action_cost_rm}</td>
+                  <td data-label="Max queue" className="py-2 pr-3">{r.max_queue}</td>
+                  <td data-label="Avg wait" className="py-2 pr-3">{r.avg_wait_min} min</td>
+                  <td data-label="Served" className="py-2 pr-3">{r.served}</td>
+                  <td data-label="Turned away" className="py-2 pr-3">{r.turned_away_by_cap + (r.told_no_slots_left ?? 0)}</td>
+                  <td data-label="Return times" className="py-2 pr-3">{r.deferred}</td>
+                  <td data-label="Left the queue" className="py-2 pr-3">{r.people_who_left_queue}</td>
+                  <td data-label="Entrance congested min" className="py-2 pr-3">{r.entrance_congested_min}</td>
+                  <td data-label="False alerts" className="py-2 pr-3">{r.false_alerts}</td>
+                  <td data-label="Missed spills" className="py-2">{r.missed_spills}</td>
                 </tr>
               ))}
             </tbody>

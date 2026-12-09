@@ -46,7 +46,7 @@ The default token is `demo-staff-2026`. All mutating endpoints (approve, reset, 
 
 1. Open `http://localhost:4387` (or the tunnel URL) in your browser.
 2. Go to the **Decision desk** tab.
-3. Scroll to the **Timed Entry** panel (below the alert bar, above the 3D forecast).
+3. Select **Timed tickets** in the intervention simulator, then **Use timed entry**. The approval and booking controls appear below the options.
 4. Enter the staff token (default: `demo-staff-2026`) and click **Approve timed entry**.
 5. A QR code and copyable visitor link appear.
 

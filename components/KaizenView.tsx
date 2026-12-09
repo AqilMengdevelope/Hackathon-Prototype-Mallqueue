@@ -76,10 +76,10 @@ function Board({frame,plan,setPlan,active,expand,dimming}:{frame:Frame;plan:bool
       const z=zones[i],cap=z.booths*(1+waitSpaces);
       return <tbody key={i} className={active===i?"open":""}><tr>
         <th><button aria-expanded={active===i} onClick={()=>expand(active===i?-1:i)}><span style={{background:z.ink}}/>{z.name} <small>{active===i?"−":"+"}</small></button></th>
-        <td><div className="k-meter"><span><i style={{width:Math.min(100,c.occupancy*100/cap)+"%",background:c.spill?"#cd4455":z.ink}}/></span>{c.occupancy} / {cap}</div></td>
-        <td>{c.serving} / {z.booths}</td><td>{c.waiting}</td><td>{delay(c.next)}</td>
-        <td><span className={"k-tag "+level(c.spill)}>{c.spill?c.spill+" "+(c.spill===1?"person":"people"):"Clear"}</span></td>
-        <td>{action(c,plan,dimming)}</td></tr>
+        <td data-label="Visitors / space"><div className="k-meter"><span><i style={{width:Math.min(100,c.occupancy*100/cap)+"%",background:c.spill?"#cd4455":z.ink}}/></span>{c.occupancy} / {cap}</div></td>
+        <td data-label="Booths serving">{c.serving} / {z.booths}</td><td data-label="Waiting">{c.waiting}</td><td data-label="Next free">{delay(c.next)}</td>
+        <td data-label="In walkway"><span className={"k-tag "+level(c.spill)}>{c.spill?c.spill+" "+(c.spill===1?"person":"people"):"Clear"}</span></td>
+        <td data-label="Suggested action">{action(c,plan,dimming)}</td></tr>
         {active===i&&<tr><td colSpan={7}><div className="k-detail">{c.delays.map((n,j)=><span key={j}><b>Booth {j+1}</b> {n?"Free in "+n+" min":"Available now"}</span>)}</div>
         <p>{plan?"The next visitor takes the first available booth.":"Each booth has its own line."} Times include everyone already waiting.</p></td></tr>}
       </tbody>;
@@ -91,7 +91,7 @@ function Lighting({sim,dim,setDim}:{sim:Simulation;dim:number;setDim:(v:number)=
   const [kw,setKw]=useState(1.2),[price,setPrice]=useState(.45);
   const e=energy(sim,kw,price,dim);
   return <article className="k-box k-light">
-    <header><h3>Display lighting</h3><span className="k-tag">What-if estimate</span></header>
+    <header><h3>Additional benefit · display lighting</h3><span className="k-tag">What-if estimate</span></header>
     <div className="k-energy"><div><b>{e.saved.toFixed(2)} kWh</b><span>estimated reduction</span></div><div><b>RM {e.rm.toFixed(2)}</b><span>per simulated day</span></div>
     <p>Always on <b>{e.full.toFixed(2)} kWh</b>　→　With controls <b>{e.used.toFixed(2)} kWh</b></p></div>
     <div className="k-inputs">
@@ -123,7 +123,7 @@ export function KaizenView({index}:{index:Index}){
     requestAnimationFrame(()=>document.querySelector(".k-board")?.scrollIntoView({block:"nearest"}));
   }
   const panel=<div className="k-title"><div><h2>Which layout keeps the walkway clear?</h2>
-    <p>{day?format(day.base.visitors):"…"} simulated visitors · {totalBooths} booths · Same arrival times, categories and service rates</p></div>
+    <p>{day?format(day.base.visitors):"…"} simulated visitors · {totalBooths} booths · Booth-layout experiment</p><p>Replay models one launch queue. Here everyone joins one of 40 booths in six test categories. Wait is measured until booth service begins. The 3D map uses eight retail categories.</p></div>
     <div className="k-controls">
     <label>Demand<select value={scenario} onChange={e=>{move(null);setScenario(e.target.value);expand(-1)}}>{scenarios.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
     <label>Separate lines<select value={compareTwo?"two":"one"} onChange={e=>{move(null);setTwo(e.target.value==="two")}}><option value="one">Random line</option><option value="two">Shorter of two</option></select></label>

@@ -92,6 +92,19 @@ try {
     console.log(`PASS ${width}px: hidden default, preview, explicit/keyboard choice, separate approval, refresh, safe hide/reset, queue-growing text`);
     await context.close();
   }
+  const setup = await prepare(390);
+  await setup.page.getByText('Walkway clear now · at capacity by 2:45 pm').waitFor();
+  await setup.page.getByRole('button', { name: 'Approve', exact: true }).click();
+  await setup.page.getByText('Setup until 2:27 pm', { exact: true }).waitFor();
+  await setup.page.getByText('Monitor approved plan', { exact: true }).waitFor();
+  assert.equal(await setup.page.getByRole('button', { name: 'No spare counter' }).count(), 0);
+  await setup.page.getByRole('button', { name: 'Advance 15 min' }).click();
+  await setup.page.getByText('Queue steady', { exact: true }).waitFor();
+  await setup.page.getByText('Active since', { exact: true }).waitFor();
+  assert.deepEqual(setup.mutations, []);
+  await setup.context.close();
+  console.log('PASS setup and active counter states match the simulation clock');
+
   const unavailableParams = structuredClone(params);
   unavailableParams.availability.staff = false;
   const unavailable = await prepare(1440, unavailableParams);

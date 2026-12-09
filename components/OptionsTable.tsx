@@ -33,19 +33,21 @@ function verdict(o: OptionRow, recommended: boolean, noSpill: boolean): { level:
 export function OptionsTable({
   options,
   recommendedIds,
+  monitorApproved = false,
   noSpill,
   selected,
   onSelect,
 }: {
   options: OptionRow[];
   recommendedIds: string[];
+  monitorApproved?: boolean;
   noSpill: boolean;
   selected?: string | null;
   onSelect?: (id: string) => void;
 }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
+      <table className="option-table w-full text-left text-sm">
         <thead>
           <tr className="border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500">
             <th className="py-2 pr-3 font-medium">Action</th>
@@ -58,6 +60,7 @@ export function OptionsTable({
         </thead>
         <tbody>
           {options.map((o) => {
+            const monitor = monitorApproved && o.id === "wait";
             const rec = recommendedIds.includes(o.id);
             const v = verdict(o, rec, noSpill);
             const isSel = selected === o.id;
@@ -69,13 +72,13 @@ export function OptionsTable({
                   rec ? "bg-ok-soft/60" : ""
                 } ${isSel ? "outline-2 -outline-offset-2 outline-series-1" : ""} ${!o.available ? "text-slate-400" : ""}`}
               >
-                <td className="py-2.5 pr-3">
-                  <div className="font-semibold text-slate-900">{o.label}</div>
-                  {o.effect && <div className="text-xs text-slate-500">{o.effect}</div>}
+                <td data-label="Action" className="py-2.5 pr-3">
+                  <div className="font-semibold text-slate-900">{monitor ? "Monitor approved plan" : o.label}</div>
+                  {!monitor && o.effect && <div className="text-xs text-slate-500">{o.effect}</div>}
                 </td>
-                <td className="tabular py-2.5 pr-3 text-right">RM{o.cost_rm}</td>
-                <td className="tabular py-2.5 pr-3 text-right">{o.setup_min ? `${o.setup_min} min` : "–"}</td>
-                <td className="tabular py-2.5 pr-3">
+                <td data-label="Cost" className="tabular py-2.5 pr-3 text-right">RM{o.cost_rm}</td>
+                <td data-label="Setup" className="tabular py-2.5 pr-3 text-right">{o.setup_min ? `${o.setup_min} min` : "–"}</td>
+                <td data-label="Latest start" className="tabular py-2.5 pr-3">
                   {o.latest_start_clock ? (
                     <>
                       <div className="font-semibold text-slate-900">{o.latest_start_clock}</div>
@@ -87,8 +90,8 @@ export function OptionsTable({
                     <span className="text-slate-400">–</span>
                   )}
                 </td>
-                <td className="py-2.5 pr-3 text-xs text-slate-700">{o.why}</td>
-                <td className="py-2.5">
+                <td data-label="If started now" className="py-2.5 pr-3 text-xs text-slate-700">{monitor ? "Recheck the queue while the approved action takes effect." : o.why}</td>
+                <td data-label="Verdict" className="py-2.5">
                   <StatusPill level={v.level}>{v.word}</StatusPill>
                 </td>
               </tr>
