@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Index, SummaryRow } from "@/lib/data";
 import { KaizenView } from "./KaizenView";
@@ -51,19 +50,18 @@ function MetricBars({ title, rows, metric, unit, labels }: { title: string; rows
   );
 }
 
-export function ResultsView({ index, summary }: { index: Index; summary: SummaryRow[] }) {
-  const [showLayout,setLayout]=useState(true);
-  return <div>
-    <nav className="k-switch" aria-label="Results view">
-      <button aria-pressed={showLayout} onClick={()=>setLayout(true)}>Layout comparison</button>
-      <button aria-pressed={!showLayout} onClick={()=>setLayout(false)}>Launch outcomes</button>
-    </nav>
-    {showLayout?<KaizenView index={index}/>:<LaunchOutcomes index={index} summary={summary}/>}
-  </div>;
+/** The legacy #results destination is now dedicated to booth layouts. */
+export function ResultsView({ index }: { index: Index }) {
+  return <KaizenView index={index} />;
 }
 
-function LaunchOutcomes({index,summary}:{index:Index;summary:SummaryRow[]}) {
-  const [scenario, setScenario] = useState("big_launch");
+/** Shared scenario is owned by ReplayView; the saved outcome figures are unchanged. */
+export function LaunchOutcomes({ index, summary, scenario, onScenarioChange }: {
+  index: Index;
+  summary: SummaryRow[];
+  scenario: string;
+  onScenarioChange: (scenario: string) => void;
+}) {
   const order = ["do_nothing", "reactive", "fixed_cap_50", "laluaniq", "laluaniq_constant_rate"];
   const labels: Record<string, string> = { ...index.policies, laluaniq_constant_rate: "Jafaluan, simple forecast" };
   const rows = order.map((p) => summary.find((r) => r.scenario === scenario && r.policy === p)).filter(Boolean) as SummaryRow[];
@@ -71,7 +69,7 @@ function LaunchOutcomes({index,summary}:{index:Index;summary:SummaryRow[]}) {
   const fmtWarn = (v: number | null) => (v === null ? "–" : v < 0 ? `${v} (late)` : `${v}`);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-outcome-scenario={scenario}>
       <Card
         title="Same arrivals, different management"
         right={
@@ -80,7 +78,8 @@ function LaunchOutcomes({index,summary}:{index:Index;summary:SummaryRow[]}) {
               <button
                 key={s}
                 type="button"
-                onClick={() => setScenario(s)}
+                aria-pressed={s === scenario}
+                onClick={() => onScenarioChange(s)}
                 className={`rounded-md border px-2.5 py-1 text-sm ${s === scenario ? "border-navy bg-navy font-semibold text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}
               >
                 {SCENARIO_NAME[s] ?? s}
@@ -120,7 +119,7 @@ function LaunchOutcomes({index,summary}:{index:Index;summary:SummaryRow[]}) {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.policy} className={`border-b border-slate-100 text-right ${r.policy === "laluaniq" ? "bg-cyan-50/60 font-semibold" : ""}`}>
+                <tr key={r.policy} data-policy={r.policy} className={`border-b border-slate-100 text-right ${r.policy === "laluaniq" ? "bg-cyan-50/60 font-semibold" : ""}`}>
                   <td className="py-2 pr-3 text-left">{labels[r.policy]}</td>
                   <td className="py-2 pr-3">{r.walkway_blocked_min}</td>
                   <td className="py-2 pr-3">{fmtWarn(r.warning_time_min)}</td>

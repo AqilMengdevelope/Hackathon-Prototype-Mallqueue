@@ -9,25 +9,31 @@ import { ResultsView } from "@/components/ResultsView";
 import { useIndex, useLaunchParams, useSummary } from "@/lib/data";
 
 const TABS = [
-  { id: "decide", label: "Decision desk" },
-  { id: "vision", label: "AI monitoring" },
-  { id: "replay", label: "Launch replay" },
-  { id: "results", label: "Results & Kaizen" },
+  { id: "decide", label: "Decision Desk" },
+  { id: "vision", label: "AI Monitoring" },
+  { id: "replay", label: "Launch Replay & Outcomes" },
+  { id: "results", label: "Layout & Kaizen" },
 ] as const;
 
 type Tab = (typeof TABS)[number]["id"];
 
 export default function Page() {
   const [tab, showTab] = useState<Tab>("decide");
+  const [replayEntry, openReplay] = useState(0);
   const [run, nextRun] = useState(0);
   useEffect(() => {
-    const sync = () => showTab(location.hash==="#monitor" ? "vision" : TABS.find(t=>"#"+t.id===location.hash)?.id ?? "decide");
+    const sync = () => {
+      const next = location.hash === "#monitor" ? "vision" : TABS.find(t => "#" + t.id === location.hash)?.id ?? "decide";
+      showTab(next);
+      if (next === "replay") openReplay(entry => entry + 1);
+    };
     sync();
     window.addEventListener("hashchange",sync);
     return () => window.removeEventListener("hashchange",sync);
   }, []);
   function setTab(id: Tab) {
     showTab(id);
+    if (id === "replay") openReplay(entry => entry + 1);
     window.history.replaceState(null, "", "#" + (id==="vision"?"monitor":id));
   }
   const [seed,setSeed]=useState<number|null>(null);
@@ -43,14 +49,14 @@ export default function Page() {
           <BrandLogo />
           <span className="hidden h-7 w-px bg-white/20 sm:block" />
           <span className="text-white/80">Operations dashboard</span>
-          <nav className="flex gap-1" aria-label="Views">
+          <nav className="grid w-full grid-cols-2 gap-1 md:flex md:w-auto md:flex-wrap" aria-label="Views">
             {TABS.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => setTab(t.id)}
                 aria-current={tab === t.id ? "page" : undefined}
-                className={`rounded-lg px-3 py-1.5 text-sm ${tab === t.id ? "bg-white/15 font-semibold text-white" : "text-white/70 hover:bg-white/10 hover:text-white"}`}
+                className={`min-h-11 min-w-0 rounded-lg px-3 py-1.5 text-left text-sm leading-snug md:text-center ${tab === t.id ? "bg-white/15 font-semibold text-white" : "text-white/70 hover:bg-white/10 hover:text-white"}`}
               >
                 {t.label}
               </button>
@@ -73,8 +79,11 @@ export default function Page() {
               {seed!==null&&<div className="mb-3 flex items-center justify-between gap-4 rounded-xl bg-cyan-100 px-4 py-3 text-sm text-navy">Video scenario · {seed} detected in the selected zone at import. Queue membership, demand, service and layout are assumptions.<button className="font-semibold underline" onClick={()=>setSeed(null)}>Restore launch example</button></div>}
               <DecideView key={seed===null?"demo":run} params={seed===null?params:{...params,baseline_example:{...params.baseline_example,waiting:seed}}} />
             </div>
-            {tab === "replay" && <ReplayView index={index} params={params} />}
-            {tab === "results" && <ResultsView index={index} summary={summary} />}
+            {/* Keep replay mounted so outcomes/tab navigation cannot reset its scenario, time or policy. */}
+            <div hidden={tab !== "replay"}>
+              <ReplayView index={index} params={params} summary={summary} active={tab === "replay"} replayEntry={replayEntry} />
+            </div>
+            {tab === "results" && <ResultsView index={index} />}
           </>
         )}
       </main>

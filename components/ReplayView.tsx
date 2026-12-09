@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ZONE_LABEL, ZONES, isoMin, isoSec, useJSON, type CameraRecord, type Index, type Run, type RunEvent, type ZoneId } from "@/lib/data";
+import { ZONE_LABEL, ZONES, isoMin, isoSec, useJSON, type CameraRecord, type Index, type Run, type RunEvent, type SummaryRow, type ZoneId } from "@/lib/data";
 import { clock, confidenceWord, type Params } from "@/lib/interventions";
 import { AlertCard } from "./AlertCard";
 import { FloorPlan, type ZoneFeed } from "./FloorPlan";
@@ -10,11 +10,12 @@ import { IsoFloor } from "./IsoFloor";
 import { OptionsTable } from "./OptionsTable";
 import { QueueChart, type Marker, type Shade } from "./QueueChart";
 import { Card, StatusPill, type Level } from "./ui";
+import { LaunchOutcomes } from "./ResultsView";
 
 const SCENARIO_NAME: Record<string, string> = {
   big_launch: "Big launch (walk-ins only)",
   busy_but_safe: "Busy but safe",
-  stale_feed: "Camera drops out",
+  stale_feed: "Big launch, camera drops out",
   small_launch: "Small launch",
 };
 
@@ -72,11 +73,21 @@ function eventLine(e: RunEvent, policyLabel: string): { icon: string; text: stri
   }
 }
 
-export function ReplayView({ index, params }: { index: Index; params: Params }) {
+export function ReplayView({ index, params, summary, active = true, replayEntry = 0 }: {
+  index: Index;
+  params: Params;
+  summary: SummaryRow[];
+  active?: boolean;
+  replayEntry?: number;
+}) {
+  const [showOutcomes, setShowOutcomes] = useState(false);
+  // Opening the main tab or a #replay link always starts on the replay view.
+  useEffect(() => { setShowOutcomes(false); }, [replayEntry]);
   const [scenario, setScenario] = useState("big_launch");
   const [policy, setPolicy] = useState("laluaniq");
   const [t, setT] = useState(120); // minutes since 07:00
   const [playing, setPlaying] = useState(false);
+  useEffect(() => { if (!active || showOutcomes) setPlaying(false); }, [active, showOutcomes]);
   const [speed, setSpeed] = useState(1);
   const [dropAt, setDropAt] = useState<number | null>(null);
   const [view,setView]=useState<"booths"|"iso"|"plan">("booths");
@@ -96,7 +107,7 @@ export function ReplayView({ index, params }: { index: Index; params: Params }) 
   const ti = Math.min(t, n - 1);
 
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || !active || showOutcomes) return;
     const id = setInterval(() => {
       setT((x) => {
         if (x >= n - 1) {
@@ -107,7 +118,7 @@ export function ReplayView({ index, params }: { index: Index; params: Params }) 
       });
     }, 200 / speed);
     return () => clearInterval(id);
-  }, [playing, speed, n]);
+  }, [playing, speed, n, active, showOutcomes]);
 
   const derived = useMemo(() => {
     if (!run || !base) return null;
@@ -123,6 +134,18 @@ export function ReplayView({ index, params }: { index: Index; params: Params }) 
   }, [run, base, policy, startMin]);
 
   if (!run || !base || !derived) return <div className="p-10 text-center text-slate-500">Loading the replay…</div>;
+
+  if (showOutcomes) return (
+    <div className="space-y-4">
+      <Card title={`Launch outcomes · ${SCENARIO_NAME[scenario] ?? scenario}`} label="SIMULATED" right={
+        <button type="button" onClick={() => setShowOutcomes(false)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-navy hover:bg-slate-50">Back to replay</button>
+      }>
+        <p className="text-sm text-slate-600">Full-day results for this scenario, comparing the saved policies. Replay paused at <strong>{clock(startMin + ti)}</strong> · <strong>{index.policies[policy]}</strong>.</p>
+        {dropAt !== null && <p className="mt-2 text-xs text-slate-500">The manual camera-drop control is a replay-only overlay; it does not recalculate these saved scenario outcomes.</p>}
+      </Card>
+      <LaunchOutcomes index={index} summary={summary} scenario={scenario} onScenarioChange={(next) => { setScenario(next); setDropAt(null); }} />
+    </div>
+  );
 
   const now = startMin + ti;
   const truth = run.truth[ti];
@@ -245,7 +268,7 @@ export function ReplayView({ index, params }: { index: Index; params: Params }) 
   jumps.push({ label: "Opening 10:00", to: 180 });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" data-replay-scenario={scenario}>
       <Card title="Replay a launch day" label="REPLAY · SIMULATED">
         <div className="flex flex-wrap items-end gap-4">
           <label className="text-sm">
@@ -266,6 +289,8 @@ export function ReplayView({ index, params }: { index: Index; params: Params }) 
                   key={p}
                   type="button"
                   onClick={() => setPolicy(p)}
+                  aria-pressed={p === policy}
+                  data-replay-policy={p}
                   className={`rounded-md border px-2.5 py-1.5 text-sm ${p === policy ? "border-navy bg-navy font-semibold text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}
                 >
                   {p === "laluaniq_constant_rate" ? "Jafaluan, simple forecast" : index.policies[p]}
@@ -286,8 +311,9 @@ export function ReplayView({ index, params }: { index: Index; params: Params }) 
             <option value={1}>5 min/s</option>
             <option value={3}>15 min/s</option>
           </select>
+          <button type="button" onClick={() => { setPlaying(false); setExpanded(false); setShowOutcomes(true); }} className="rounded-md border border-navy bg-white px-3 py-2 text-sm font-semibold text-navy hover:bg-slate-50">View outcomes</button>
           <div className="tabular w-20 text-lg font-semibold text-navy">{clock(now)}</div>
-          <input type="range" min={0} max={n - 1} value={ti} onChange={(e) => setT(Number(e.target.value))} className="min-w-48 flex-1" aria-label="Time" />
+          <input type="range" min={0} max={n - 1} value={ti} aria-valuetext={clock(now) ?? undefined} onChange={(e) => setT(Number(e.target.value))} className="min-w-48 flex-1" aria-label="Time" />
           <div className="flex flex-wrap gap-1">
             {jumps.map((j) => (
               <button key={j.label} type="button" onClick={() => (setT(j.to), setPlaying(false))} className="rounded-full border border-slate-300 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-50">
