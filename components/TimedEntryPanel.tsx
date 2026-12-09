@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { QRCode } from "./QRCode";
 import { DataLabel, StatusPill } from "./ui";
+import { readApiResponse, apiErrorMessage } from "../lib/api-client";
 
 type WindowState = {
   id: string;
@@ -73,6 +74,7 @@ export function TimedEntryPanel({ onExpectedReturns }: { onExpectedReturns?: (n:
   const [tokenInput, setTokenInput] = useState("");
   const [state, setState] = useState<BookingState | null>(null);
   const [action, setAction] = useState<string | null>(null);
+  const [serviceError, setServiceError] = useState<string | null>(null);
   const [lookupCode, setLookupCode] = useState("");
   const [lookupResult, setLookupResult] = useState<Booking & { departed: boolean } | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
@@ -80,30 +82,36 @@ export function TimedEntryPanel({ onExpectedReturns }: { onExpectedReturns?: (n:
   const [departureMsg, setDepartureMsg] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const lastExpectedRef = useRef<number>(0);
+  const pollingRef = useRef(false);
 
   const visitorUrl = typeof window !== "undefined"
     ? `${window.location.origin}/timed-entry`
     : "";
 
   const poll = useCallback(async () => {
+    if (pollingRef.current) return;
+    pollingRef.current = true;
     try {
-      const res = await fetch("/api/state");
-      if (!res.ok) return;
-      const data = await res.json();
+      const res = await fetch("/api/state", { cache: "no-store", headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(20000) });
+      const data = await readApiResponse(res);
+      if (typeof data.approved !== "boolean") throw new Error("Booking service returned invalid state.");
+      setServiceError(null);
       setState(data);
       const expected = data.window?.expectedReturns ?? 0;
       if (expected !== lastExpectedRef.current) {
         lastExpectedRef.current = expected;
         onExpectedReturns?.(expected);
       }
-    } catch {
-      // transient
+    } catch (error) {
+      setServiceError(apiErrorMessage(error));
+    } finally {
+      pollingRef.current = false;
     }
-  }, [onExpectedReturns]);
+  }, [onExpectedReturns, token]);
 
   useEffect(() => {
     poll();
-    const interval = setInterval(poll, 1000);
+    const interval = setInterval(poll, 3000);
     return () => clearInterval(interval);
   }, [poll]);
 
@@ -115,20 +123,21 @@ export function TimedEntryPanel({ onExpectedReturns }: { onExpectedReturns?: (n:
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: "{}",
       });
-      const data = await res.json();
+      const data = await readApiResponse(res);
       if (!data.ok) {
         setAction(null);
         alert(data.error || "Approval failed");
       } else {
         setState(data);
       }
-    } catch {
-      alert("Network error");
+    } catch (error) {
+      alert(apiErrorMessage(error));
     }
     setAction(null);
   };
 
   const reset = async () => {
+    if (!window.confirm("Reset the shared demo? This clears all current bookings, archived windows and supervisor approval for every connected visitor.")) return;
     setAction("Resetting…");
     try {
       const res = await fetch("/api/reset", {
@@ -136,7 +145,7 @@ export function TimedEntryPanel({ onExpectedReturns }: { onExpectedReturns?: (n:
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: "{}",
       });
-      const data = await res.json();
+      const data = await readApiResponse(res);
       if (data.ok) {
         setState(data);
         setLookupCode("");
@@ -145,8 +154,8 @@ export function TimedEntryPanel({ onExpectedReturns }: { onExpectedReturns?: (n:
         setCheckInMsg(null);
         setDepartureMsg(null);
       }
-    } catch {
-      alert("Network error");
+    } catch (error) {
+      alert(apiErrorMessage(error));
     }
     setAction(null);
   };
@@ -158,12 +167,12 @@ export function TimedEntryPanel({ onExpectedReturns }: { onExpectedReturns?: (n:
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ minutes }),
       });
-      const data = await res.json();
+      const data = await readApiResponse(res);
       if (data.ok) {
         await poll();
       }
-    } catch {
-      alert("Network error");
+    } catch (error) {
+      alert(apiErrorMessage(error));
     }
   };
 
@@ -173,15 +182,15 @@ export function TimedEntryPanel({ onExpectedReturns }: { onExpectedReturns?: (n:
     setCheckInMsg(null);
     if (!lookupCode.trim()) return;
     try {
-      const res = await fetch(`/api/booking/${encodeURIComponent(lookupCode.trim())}?token=${encodeURIComponent(token)}`);
-      const data = await res.json();
+      const res = await fetch(`/api/booking/${encodeURIComponent(lookupCode.trim())}`, { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+      const data = await readApiResponse(res);
       if (data.error) {
         setLookupError(data.error);
       } else {
         setLookupResult(data);
       }
-    } catch {
-      setLookupError("Network error");
+    } catch (error) {
+      setLookupError(apiErrorMessage(error));
     }
   };
 
@@ -193,7 +202,7 @@ export function TimedEntryPanel({ onExpectedReturns }: { onExpectedReturns?: (n:
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ code }),
       });
-      const data = await res.json();
+      const data = await readApiResponse(res);
       if (data.ok) {
         setCheckInMsg(`Checked in party of ${data.booking.partySize} at ${minToClock(data.booking.checkedInAt)}.`);
         setLookupResult({ ...data.booking, departed: !!state?.departuresConfirmed?.includes(code) });
@@ -201,8 +210,8 @@ export function TimedEntryPanel({ onExpectedReturns }: { onExpectedReturns?: (n:
       } else {
         setCheckInMsg(data.error || "Check-in failed.");
       }
-    } catch {
-      setCheckInMsg("Network error");
+    } catch (error) {
+      setCheckInMsg(apiErrorMessage(error));
     }
   };
 
@@ -214,16 +223,16 @@ export function TimedEntryPanel({ onExpectedReturns }: { onExpectedReturns?: (n:
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ code }),
       });
-      const data = await res.json();
+      const data = await readApiResponse(res);
       if (data.ok) {
         setDepartureMsg(`Departure confirmed for ${code}. Party counted as having left the queue.`);
         setLookupResult((prev) => prev ? { ...prev, departed: true } : prev);
         await poll();
       } else {
-        setDepartureMsg(data.error || data.already ? "Departure was already confirmed." : "Failed.");
+        setDepartureMsg(data.error || (data.already ? "Departure was already confirmed." : "Failed."));
       }
-    } catch {
-      setDepartureMsg("Network error");
+    } catch (error) {
+      setDepartureMsg(apiErrorMessage(error));
     }
   };
 
@@ -256,15 +265,24 @@ export function TimedEntryPanel({ onExpectedReturns }: { onExpectedReturns?: (n:
           <h2 className="text-xl font-semibold text-navy">Timed Entry</h2>
           <DataLabel />
         </div>
-        {state?.approved ? (
+        {serviceError ? <StatusPill level="alert">Connection error</StatusPill> : !state ? <StatusPill level="unknown">Connecting</StatusPill> : state.approved ? (
           <StatusPill level="ok">Open</StatusPill>
         ) : (
           <StatusPill level="watch">Closed</StatusPill>
         )}
       </div>
+      {serviceError && (
+        <div role="alert" className="mb-4 rounded-xl bg-alert-soft p-4 text-sm text-alert-ink">
+          <strong>Cannot reach the booking service</strong>
+          <p className="mt-1">{serviceError}</p>
+          {state && <p className="mt-1">The figures below are last-known values, not live availability.</p>}
+          <button type="button" onClick={poll} className="mt-2 underline">Retry connection</button>
+        </div>
+      )}
+      {!state && !serviceError && <p className="p-4 text-sm text-slate-600">Connecting to the booking service…</p>}
 
       {/* Approval / QR section */}
-      {!state?.approved ? (
+      {!state ? null : !state.approved ? (
         <div className="rounded-xl bg-slate-50 p-4">
           <p className="text-sm text-slate-600 mb-3">
             Timed entry is unavailable. The supervisor must approve it first.

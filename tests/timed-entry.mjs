@@ -1,37 +1,41 @@
 // Concurrency test for the timed-entry booking API.
 // Run with: node tests/timed-entry.mjs
-// Starts the server, then fires concurrent booking requests to verify
-// that the 12-person capacity is never exceeded.
+// Requires an already-running isolated test deployment. Never run against live state.
+// Fires concurrent booking requests to verify that the 12-person capacity is never exceeded.
 
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+const exec = promisify(execFile);
 
 const BASE = process.env.TEST_BASE_URL || 'http://127.0.0.1:4387';
-const STAFF_TOKEN = 'demo-staff-2026';
+const STAFF_TOKEN = process.env.STAFF_TOKEN || 'demo-staff-2026';
+if (!process.env.TEST_STATE_KEY?.startsWith('test-')) {
+  throw new Error('Refusing mutating regression tests without a confirmed isolated test state key. Set TEST_STATE_KEY and use a deployment configured with the same LALUANIQ_STATE_KEY.');
+}
 
 async function api(path, opts = {}) {
-  const res = await fetch(BASE + path, {
-    ...opts,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(opts.headers || {}),
-    },
-  });
+  const headers = {
+    'Content-Type': 'application/json',
+    ...((opts.method || 'GET') === 'GET' ? { Authorization: `Bearer ${STAFF_TOKEN}` } : {}),
+    ...(opts.headers || {}),
+  };
+  if (process.env.TEST_VERCEL_DEPLOYMENT) {
+    const args = ['curl', path, '--deployment', process.env.TEST_VERCEL_DEPLOYMENT, '--scope', 'aqilmengdevelopes-projects', '--', '-sS', '-w', '\n%{http_code}', '--request', opts.method || 'GET'];
+    for (const [name, value] of Object.entries(headers)) args.push('--header', `${name}: ${value}`);
+    if (opts.body) args.push('--data', opts.body);
+    const { stdout } = await exec('vercel', args, { cwd: new URL('..', import.meta.url), maxBuffer: 1024 * 1024, timeout: 90000 });
+    const split = stdout.lastIndexOf('\n');
+    return { status: Number(stdout.slice(split + 1)), data: JSON.parse(stdout.slice(0, split)) };
+  }
+  const res = await fetch(BASE + path, { ...opts, headers });
   return { status: res.status, data: await res.json() };
 }
 
-async function waitForServer(retries = 30) {
-  for (let i = 0; i < retries; i++) {
-    try {
-      const res = await fetch(BASE + '/api/state');
-      if (res.ok) return;
-    } catch {}
-    await new Promise(r => setTimeout(r, 200));
-  }
-  throw new Error('Server did not start');
-}
-
 async function runTests() {
-  await waitForServer();
+  const initial = await api('/api/state');
+  assert.equal(initial.status, 200, 'Test deployment must be healthy');
+  assert.equal(initial.data.testStateKey, process.env.TEST_STATE_KEY, 'Refusing to mutate: backend test state key does not match');
 
   // --- Reset ---
   const reset = await api('/api/reset', {
@@ -303,6 +307,21 @@ async function runTests() {
   assert.equal(seedState.data.window.id, '15:15-15:30', 'Reset restores the seed window');
   assert.equal(seedState.data.closedWindows.length, 0, 'Reset clears the archive');
 
+  await api('/api/approve', { method: 'POST', headers: { Authorization: `Bearer ${STAFF_TOKEN}` }, body: '{}' });
+  const duplicates = await Promise.all(Array.from({ length: 8 }, () => api('/api/book', { method: 'POST', body: JSON.stringify({ partySize: 2, requestId: 'same-concurrent-id' }) })));
+  assert.ok(duplicates.every(result => result.data.ok));
+  assert.equal(new Set(duplicates.map(result => result.data.booking.code)).size, 1, 'Concurrent identical request IDs must create just one booking');
+  const deduped = await api('/api/state');
+  assert.equal(deduped.data.window.reserved, 2);
+  const publicState = await api('/api/state', { headers: { Authorization: '' } });
+  assert.equal(publicState.data.bookings.length, 0, 'Anonymous visitors must not see other booking codes');
+  const ownState = await api('/api/state', { headers: { Authorization: '', 'X-Booking-Request-Id': 'same-concurrent-id' } });
+  assert.equal(ownState.data.bookings.length, 1, 'Visitor must recover own booking');
+  const malformed = await api('/api/book', { method: 'POST', body: '{broken' });
+  assert.equal(malformed.status, 400);
+  const invalidClock = await api('/api/sim-clock', { method: 'POST', headers: { Authorization: `Bearer ${STAFF_TOKEN}` }, body: JSON.stringify({ minutes: -1 }) });
+  assert.equal(invalidClock.status, 400);
+  await api('/api/reset', { method: 'POST', headers: { Authorization: `Bearer ${STAFF_TOKEN}` }, body: '{}' });
   console.log('All timed-entry tests passed:');
   console.log('  - Booking before approval rejected');
   console.log('  - Single booking of 4 succeeds, shows 4 reserved / 8 remaining');
@@ -320,6 +339,9 @@ async function runTests() {
   console.log('  - Window rolls over when the clock passes its end, with fresh capacity');
   console.log('  - Closed windows are archived with their bookings and reject check-in');
   console.log('  - Large clock jumps do not archive empty slots');
+  console.log('  - 8 concurrent identical request IDs produce one booking and one capacity charge');
+  console.log('  - Public state hides other tickets; visitors can recover only their own booking');
+  console.log('  - Malformed JSON and invalid clock input return HTTP 400');
 }
 
 runTests().catch(err => {

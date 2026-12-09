@@ -14,8 +14,10 @@ This demo shows a complete timed-entry interaction:
 ## Prerequisites
 
 - Node.js 22+ (for running the server and tests)
-- The project built with `npm run build` (produces `out/`)
-- Two devices on the same network (laptop + phone), or use the Cloudflare Tunnel for remote access
+- Neon PostgreSQL `DATABASE_URL` configured privately in Vercel Production/Preview; for local use, set it in a git-ignored `.env.local`
+- The project built with `npm run build` (produces the normal `.next/` build, not a static export)
+- Two independent browsers/devices; use the public Vercel URL for phone access
+- Optional server-side `STAFF_TOKEN`; the fixed default is for demonstration only, not production authentication
 
 ## Starting the server
 
@@ -24,7 +26,7 @@ npm run build
 npm start
 ```
 
-The server listens on `0.0.0.0:4387` (all interfaces, so a phone on the same Wi-Fi can reach it).
+The compatibility launcher starts Next.js on `127.0.0.1:4387`. Local and Vercel APIs use the same Neon storage; do not use local tests to reset the shared live demo. A phone cannot open another device's localhost, so use Vercel or a tunnel URL.
 
 ### Cloudflare Tunnel
 
@@ -58,7 +60,7 @@ The default token is `demo-staff-2026`. All mutating endpoints (approve, reset, 
 
 ### Back on the laptop
 
-11. The dashboard updates within 1 second (polling) to show:
+11. The dashboard normally updates on the next 3-second polling cycle, plus network/database latency, to show:
     - **Expected returns: 4**
     - **Places remaining: 8**
     - The booking in the bookings list with status **Booked**
@@ -73,7 +75,7 @@ The default token is `demo-staff-2026`. All mutating endpoints (approve, reset, 
 
 18. Reset the demo with **Reset demo**. Set the clock to **2:15 PM (before open)** and try to check in — it should say the window opens at 3:15 PM.
 19. Set the clock to **3:35 PM (after window)** and try to check in — it should say the window closed at 3:30 PM. The window also **rolls over** at this point: see below.
-20. Reset and approve again. Open the visitor link in two browser tabs. In both, select party size 8 and click Confirm at the same time. Only one should succeed; the other should get "Only 4 places left" (or similar). Reserved never exceeds 12.
+20. Reset and approve again in an isolated demo. Open the visitor link in two independent browser profiles/devices (ordinary tabs share the same request ID). In both, select party size 8 and click Confirm at the same time. Only one should succeed; the other should get "Only 4 places left" (or similar). Reserved never exceeds 12.
 
 ## Window roll-over
 
@@ -92,7 +94,7 @@ Expected returns and places remaining are scoped to the **current** window, so t
 
 ## Concurrency safety
 
-The booking API runs in Node.js's single-threaded event loop. Each `POST /api/book` request is handled synchronously — the reserved count is checked and updated atomically before the next request is processed. Two concurrent requests cannot interleave, so the 12-person capacity can never be exceeded.
+The booking API runs as request-time Next.js Route Handlers on Vercel. A PostgreSQL row stores the shared demo state as JSONB. Every read/modify/write uses one transaction and `SELECT ... FOR UPDATE` on the primary-key state row. Capacity checks and request-ID deduplication happen while that lock is held, so independent serverless instances cannot oversell or create duplicate tickets. This intentionally simple model is suitable for the hackathon demo; a production-scale system should use normalized bookings/windows and real staff authentication.
 
 The test `tests/timed-entry.mjs` verifies this by firing 20 simultaneous booking requests after 4 places are already reserved: exactly 8 succeed and 12 fail.
 
@@ -112,18 +114,21 @@ This means booked returns are counted exactly once — when the booking is creat
 
 ## Does the booking survive a server restart?
 
-**No.** Booking state is held in memory in the Node.js process. Restarting the server (`npm start`) clears all bookings, approvals, departures, and check-ins. This is documented in the server startup log:
-
-```
-Booking state is in-memory: does NOT survive a server restart.
-```
-
-For a production system, the state would be persisted to a database (e.g., Cloudflare D1, KV, or Durable Objects). For the demo, in-memory state is sufficient and keeps the setup simple.
+**Yes.** Bookings, approvals, departures, check-ins and archived windows are persisted in Neon PostgreSQL. Restarting or redeploying does not clear them when `DATABASE_URL` and `LALUANIQ_STATE_KEY` stay the same. The default key is `laluaniq-demo`; isolated tests use keys beginning with `test-`. Schema initialization creates only missing tables and never resets existing rows. **Reset demo** remains an explicitly confirmed staff action that clears the shared demo for all visitors.
 
 ## Troubleshooting
 
-**`/timed-entry` returns 404 (the QR code scans to a dead page).**
-`next build` with `output: "export"` writes both `out/timed-entry.html` and an `out/timed-entry/` directory holding RSC payloads. `server.cjs` resolves extension-less URLs, so a bare `existsSync()` check on `out/timed-entry` matched the directory and skipped the `.html` sibling, producing a 404. Fixed in `serveStatic()`: directories now fall through to `foo.html`, then `foo/index.html`, then the SPA fallback.
+**The page loads but timed entry does not work.**
+Check `/api/state`: it must return JSON with HTTP 200. Do not enable `output: "export"` or override Vercel's output directory to `out`; that omits the request-time booking functions. Keep the Next.js framework preset.
+
+**Booking service is not configured / Neon rejected credentials.**
+Confirm `DATABASE_URL` is saved in the correct Vercel project and environment, then redeploy. Credentials stay server-side; never use a `NEXT_PUBLIC_` variable. Refresh exposed or expired credentials in Neon. Vercel's Secret variables may download as `[SENSITIVE]` placeholders; these are not usable local credentials.
+
+**Cannot reach the booking service.**
+The UI distinguishes backend failures from supervisor approval. Check Neon availability and environment settings, then use Retry connection. Last-known dashboard figures are not live availability.
+
+**Booth map does not load.**
+The frontend uses `/vision/booth-map/hall`, rewritten by Next.js to the static `hall.html` asset. Preserve this rewrite and all sibling JavaScript assets.
 
 ## Product check (shelf)
 
@@ -143,36 +148,51 @@ Note: with the demo clock starting at 2:15 PM, every slot the demo offers (3:15 
 
 | File | Change |
 |------|--------|
-| `server.cjs` | Rewritten to serve static files + API endpoints for booking state, approval, booking, check-in, departure, reset, sim-clock |
+| `server.cjs` | Compatibility launcher for the same Next.js application used on Vercel |
+| `app/api/[...path]/route.ts` | Request-time booking, staff, state and stock endpoints with validation and JSON errors |
+| `lib/timed-entry-db.ts` | Environment-only Neon connection and transactional locked shared state |
+| `lib/timed-entry-state.ts` | Pure booking, capacity, check-in, departure and rollover logic |
+| `lib/stock-server.ts` | Reads whitelisted simulation runs from `public/data` |
+| `lib/api-client.ts` | Handles HTTP/JSON failures consistently in both screens |
+| `next.config.ts` | Normal Next.js build, stock-data tracing and booth-map rewrite |
 | `app/timed-entry/page.tsx` | New visitor booking page (mobile-friendly) |
 | `components/TimedEntryPanel.tsx` | New panel in the Decision Desk for approval, QR display, booking list, departure, check-in, sim clock, reset |
 | `components/QRCode.tsx` | New QR code SVG component |
 | `components/DecideView.tsx` | Added `<TimedEntryPanel />` to the Decision Desk layout |
-| `lib/qrcode.ts` | New minimal QR code encoder (byte mode, Reed-Solomon ECC, no dependencies) |
+| `lib/qrcode.ts` | Legacy unused encoder; the active QR component uses the tested `qrcode` package |
 | `tests/timed-entry.mjs` | New concurrency + check-in + departure + token tests |
 | `RUNBOOK.md` | This file |
 
 ## Tests
 
 ```bash
-# Build
-npm run build
-
-# Start server (in a separate terminal)
-npm start
-
-# Run timed-entry tests (concurrency, check-in, departure, token protection)
-node tests/timed-entry.mjs
-
-# Run existing kaizen tests (verify no regression)
+# Pure tests: no database mutations
+node --experimental-strip-types tests/timed-entry-state.mjs
+node --experimental-strip-types tests/shelf.mjs
+node --experimental-strip-types tests/vision-tracking.mjs
 node tests/kaizen.mjs
+
+# Start an ISOLATED server (private DATABASE_URL already configured)
+npm run build
+LALUANIQ_STATE_KEY=test-local npm start
+
+# In another terminal: backend verifies the matching test key before any reset
+TEST_STATE_KEY=test-local node tests/timed-entry.mjs
+
+# Or test an authenticated Vercel preview deployed with a test- state key
+TEST_STATE_KEY=test-preview TEST_VERCEL_DEPLOYMENT=https://YOUR-PREVIEW.vercel.app node tests/timed-entry.mjs
+
+# Multi-client browser test; provide a locally installed playwright module if needed
+TEST_STATE_KEY=test-preview TEST_VERCEL_DEPLOYMENT=https://YOUR-PREVIEW.vercel.app node tests/timed-entry-ui.mjs
 ```
+
+Never point mutating regressions at the live default state. The UI test retains its isolated booking for persistence checks. The real-model `tests/vision-ui.mjs` and shelf UI tests are read-only.
 
 ## API reference
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| GET | `/api/state` | Public | Current booking state (window, bookings, expected returns, remaining) |
+| GET | `/api/state` | Public / staff bearer | Public window stats; visitor recovers own ticket via `X-Booking-Request-Id`; staff sees complete booking/archive state |
 | GET | `/api/windows` | Public | Available windows with capacity |
 | GET | `/api/stock?minutes=&scenario=&policy=` | Public | Forecast stock, slot pressure and shelf timeline at a time of day (defaults: `big_launch` / `laluaniq`) |
 | POST | `/api/approve` | Staff | Open timed entry |

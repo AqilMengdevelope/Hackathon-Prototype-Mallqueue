@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import Shelf from "../../components/Shelf";
+import { readApiResponse, apiErrorMessage } from "../../lib/api-client";
 
 type Window = {
   id: string;
@@ -26,6 +27,8 @@ type Booking = {
 
 export default function TimedEntryPage() {
   const [approved, setApproved] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [serviceError, setServiceError] = useState<string | null>(null);
   const [windows, setWindows] = useState<Window[]>([]);
   const [partySize, setPartySize] = useState(4);
   const [booking, setBooking] = useState<Booking | null>(null);
@@ -34,6 +37,7 @@ export default function TimedEntryPage() {
   const [submitting, setSubmitting] = useState(false);
   const [simClock, setSimClock] = useState<string>("");
   const requestIdRef = useRef<string | null>(null);
+  const pollingRef = useRef(false);
 
   // Persist requestId in localStorage so refresh/double-tap preserves the booking
   useEffect(() => {
@@ -42,12 +46,16 @@ export default function TimedEntryPage() {
     if (stored) requestIdRef.current = stored;
   }, []);
 
-  // Poll state every second
+  // Poll shared state without overlapping database requests.
   const poll = useCallback(async () => {
+    if (pollingRef.current) return;
+    pollingRef.current = true;
     try {
-      const res = await fetch("/api/state");
-      if (!res.ok) return;
-      const data = await res.json();
+      const res = await fetch("/api/state", { cache: "no-store", headers: requestIdRef.current ? { "X-Booking-Request-Id": requestIdRef.current } : {}, signal: AbortSignal.timeout(20000) });
+      const data = await readApiResponse(res);
+      if (typeof data.approved !== "boolean") throw new Error("Booking service returned invalid state.");
+      setLoaded(true);
+      setServiceError(null);
       setApproved(data.approved);
       setSimClock(data.simClock);
       if (data.window) {
@@ -71,16 +79,21 @@ export default function TimedEntryPage() {
           // The window this booking belongs to may have rolled over.
           const missed = !!data.closedWindows?.some((w: { id: string }) => w.id === myBooking.windowId);
           setSlotMissed(missed);
+        } else {
+          setBooking(null);
+          setSlotMissed(false);
         }
       }
-    } catch {
-      // ignore transient network errors
+    } catch (error) {
+      setServiceError(apiErrorMessage(error));
+    } finally {
+      pollingRef.current = false;
     }
   }, []);
 
   useEffect(() => {
     poll();
-    const interval = setInterval(poll, 1000);
+    const interval = setInterval(poll, 3000);
     return () => clearInterval(interval);
   }, [poll]);
 
@@ -102,15 +115,15 @@ export default function TimedEntryPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ partySize, requestId: rid }),
       });
-      const data = await res.json();
+      const data = await readApiResponse(res);
       if (data.ok) {
         setBooking(data.booking);
         setSlotMissed(false);
       } else {
         setError(data.error || "Booking failed.");
       }
-    } catch {
-      setError("Network error. Please try again.");
+    } catch (error) {
+      setError(apiErrorMessage(error));
     } finally {
       setSubmitting(false);
     }
@@ -165,8 +178,11 @@ export default function TimedEntryPage() {
           )}
         </div>
 
-        {/* Not approved yet */}
-        {!approved && !booking && (
+        {!loaded && !serviceError && <div className="te-card">Connecting to the booking service…</div>}
+        {serviceError && <div className="te-card"><div role="alert" className="te-error"><strong>Cannot reach the booking service</strong><p style={{ marginTop: 8 }}>{serviceError}</p><button type="button" className="te-btn-ghost" onClick={poll}>Retry connection</button></div></div>}
+
+        {/* Not approved yet: only show after a successful state response. */}
+        {loaded && !serviceError && !approved && !booking && (
           <div className="te-card">
             <div className="te-error" style={{ textAlign: "center" }}>
               <strong>Timed entry is unavailable</strong>
@@ -217,7 +233,7 @@ export default function TimedEntryPage() {
                 type="button"
                 className="te-btn te-btn-primary"
                 onClick={book}
-                disabled={submitting || windows.length === 0 || windows[0]?.remaining < partySize}
+                disabled={submitting || !!serviceError || !loaded || windows.length === 0 || windows[0]?.remaining < partySize}
               >
                 {submitting ? "Booking…" : `Confirm booking for ${partySize}`}
               </button>
