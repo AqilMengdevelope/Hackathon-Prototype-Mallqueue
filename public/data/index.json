@@ -1,0 +1,76 @@
+{
+ "data_label": "SIMULATED",
+ "notice": "ALL DATA IS SIMULATED - sim/launch/simulate.py with sim/launch/config.yaml. Label as SIMULATED.",
+ "date": "2026-12-12",
+ "clock": {
+  "start": "07:00",
+  "end": "14:00",
+  "store_open": "10:00"
+ },
+ "zones": [
+  "entrance",
+  "queue_area",
+  "walkway",
+  "counter"
+ ],
+ "policies": {
+  "do_nothing": "Do nothing",
+  "reactive": "Reactive",
+  "fixed_cap_50": "Fixed cap 50",
+  "laluaniq": "LaluanIQ",
+  "laluaniq_constant_rate": "LaluanIQ (constant-rate forecast)"
+ },
+ "main_policies": [
+  "do_nothing",
+  "reactive",
+  "fixed_cap_50",
+  "laluaniq"
+ ],
+ "scenarios": {
+  "big_launch": {
+   "description": "Hyped launch. The queue spills into the walkway if nobody acts.",
+   "runs": {
+    "do_nothing": "run_big_launch__do_nothing.json",
+    "reactive": "run_big_launch__reactive.json",
+    "fixed_cap_50": "run_big_launch__fixed_cap_50.json",
+    "laluaniq": "run_big_launch__laluaniq.json",
+    "laluaniq_constant_rate": "run_big_launch__laluaniq_constant_rate.json"
+   }
+  },
+  "busy_but_safe": {
+   "description": "Crowded, with groups chatting by the entrance, but the queue stays in its area. Expect no alert.",
+   "runs": {
+    "do_nothing": "run_busy_but_safe__do_nothing.json",
+    "reactive": "run_busy_but_safe__reactive.json",
+    "fixed_cap_50": "run_busy_but_safe__fixed_cap_50.json",
+    "laluaniq": "run_busy_but_safe__laluaniq.json",
+    "laluaniq_constant_rate": "run_busy_but_safe__laluaniq_constant_rate.json"
+   }
+  },
+  "stale_feed": {
+   "description": "Big launch, and the walkway camera drops out for 10 min at the peak.",
+   "runs": {
+    "do_nothing": "run_stale_feed__do_nothing.json",
+    "reactive": "run_stale_feed__reactive.json",
+    "fixed_cap_50": "run_stale_feed__fixed_cap_50.json",
+    "laluaniq": "run_stale_feed__laluaniq.json",
+    "laluaniq_constant_rate": "run_stale_feed__laluaniq_constant_rate.json"
+   }
+  },
+  "small_launch": {
+   "description": "Small launch. Honest tie: the fixed cap does about as well.",
+   "runs": {
+    "do_nothing": "run_small_launch__do_nothing.json",
+    "reactive": "run_small_launch__reactive.json",
+    "fixed_cap_50": "run_small_launch__fixed_cap_50.json",
+    "laluaniq": "run_small_launch__laluaniq.json",
+    "laluaniq_constant_rate": "run_small_launch__laluaniq_constant_rate.json"
+   }
+  }
+ },
+ "files": {
+  "baseline": "baseline.json",
+  "params": "params.json",
+  "summary": "summary.json"
+ }
+}

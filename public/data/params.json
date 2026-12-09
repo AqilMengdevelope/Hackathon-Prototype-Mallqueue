@@ -1,0 +1,121 @@
+{
+ "data_label": "SIMULATED",
+ "layout": {
+  "queue_area_capacity": 100,
+  "walkway_blocked_spill": 15,
+  "walkway_full_block_people": 40,
+  "entrance_congested_people": 30,
+  "entrance_full_block_people": 60,
+  "entrance_share_of_walkway": 0.6
+ },
+ "service": {
+  "base_served_per_min": 3,
+  "base_counters": 1
+ },
+ "availability": {
+  "staff": true,
+  "spare_counter": true,
+  "extra_space": true,
+  "return_slots": true
+ },
+ "actions": {
+  "wait": {
+   "label": "Wait",
+   "cost_rm": 0,
+   "setup_min": 0,
+   "needs": [],
+   "effect": {},
+   "describe": "No action. The queue keeps growing at the current net rate."
+  },
+  "reroute": {
+   "label": "Reroute / move barriers",
+   "verb": "Move the barriers",
+   "cost_rm": 40,
+   "setup_min": 5,
+   "needs": [
+    "extra_space"
+   ],
+   "effect": {
+    "extra_spaces": 10
+   },
+   "describe": "Ten approved extra queue spaces."
+  },
+  "open_counter": {
+   "label": "Open a second counter",
+   "verb": "Request another counter",
+   "cost_rm": 80,
+   "setup_min": 12,
+   "needs": [
+    "staff",
+    "spare_counter"
+   ],
+   "effect": {
+    "extra_served_per_min": 2
+   },
+   "describe": "Two more people served per minute.",
+   "second_line_share": 0.25,
+   "second_line_max": 20
+  },
+  "timed_tickets": {
+   "label": "Timed tickets",
+   "verb": "Start timed tickets",
+   "cost_rm": 150,
+   "setup_min": 15,
+   "needs": [
+    "staff",
+    "return_slots"
+   ],
+   "effect": {
+    "admit_per_min": 3
+   },
+   "describe": "Admit three people a minute and give the rest a later 15-min slot (no more slots than stock left).",
+   "no_show_rate": 0.15,
+   "slot_minutes": 15,
+   "cap_slots_at_stock": true
+  },
+  "extra_floor_staff": {
+   "enabled": false,
+   "label": "Extra floor staff",
+   "verb": "Send extra floor staff",
+   "cost_rm": 60,
+   "setup_min": 8,
+   "needs": [
+    "staff"
+   ],
+   "effect": {
+    "extra_served_per_min": 1
+   },
+   "describe": "Helpers prepare purchases so the counter serves one more person a minute."
+  }
+ },
+ "baseline_example": {
+  "now": "14:15",
+  "waiting": 40,
+  "capacity": 100,
+  "arrivals_per_min": 5,
+  "served_per_min": 3,
+  "rush_min": 50,
+  "demand_variants": {
+   "lower": 4,
+   "expected": 5,
+   "higher": 6
+  },
+  "last_observation_s": 4,
+  "confidence": "high"
+ },
+ "clock": {
+  "start": "07:00",
+  "end": "14:00",
+  "store_open": "10:00"
+ },
+ "laluaniq": {
+  "forecaster": "launch_curve",
+  "horizon_min": 30,
+  "rush_min": 60,
+  "confirm_min": 2,
+  "alert_hold_min": 10,
+  "approve_delay_min": 0,
+  "release_hold_min": 15,
+  "release_below_frac": 0.5
+ }
+}

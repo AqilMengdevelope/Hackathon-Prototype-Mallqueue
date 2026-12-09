@@ -1,0 +1,21 @@
+scenario,policy,walkway_blocked_min,warning_time_min,extra_counter_min,max_queue,avg_wait_min,false_alerts,missed_spills,people_who_left_queue,over_capacity_min,served,turned_away_by_cap,deferred,deferred_no_show,told_no_slots_left,action_cost_rm,entrance_congested_min,balked,reneged,turned_away_sold_out,alerts,first_over_capacity_at,first_block_at,first_alert_at,sold_out_at,turnout,actions
+big_launch,do_nothing,117,,0,408,47.5,0,1,666,126,510,0,0,0,0,0,0,384,282,0,0,09:40,09:42,,,1176,
+big_launch,reactive,92,-1,225,379,41.0,0,1,513,99,600,0,0,0,0,80,0,356,157,52,1,09:40,09:42,09:43,12:19,1176,09:53 open_counter; 13:50 stand down open_counter
+big_launch,fixed_cap_50,0,,0,50,18.1,0,0,0,0,447,729,0,0,0,0,0,0,0,0,0,,,,,1176,07:00 queue_cap
+big_launch,laluaniq,0,38,0,33,6.4,0,0,0,0,600,0,647,82,488,150,0,0,0,2,1,,,09:04,13:44,1176,09:04 timed_tickets; 13:36 stand down timed_tickets
+big_launch,laluaniq_constant_rate,26,10,45,167,25.3,0,0,6,35,600,0,497,63,470,270,0,4,2,27,1,09:40,09:43,09:32,12:49,1176,09:32 timed_tickets; 09:37 reroute; 09:38 open_counter; 10:45 stand down open_counter; 12:46 stand down timed_tickets
+busy_but_safe,do_nothing,0,,0,82,20.7,0,0,1,0,384,0,0,0,0,0,58,0,1,0,0,,,,,385,
+busy_but_safe,reactive,0,,0,82,20.7,0,0,1,0,384,0,0,0,0,0,58,0,1,0,0,,,,,385,
+busy_but_safe,fixed_cap_50,0,,0,50,15.0,0,0,0,0,351,34,0,0,0,0,58,0,0,0,0,,,,,385,07:00 queue_cap
+busy_but_safe,laluaniq,0,,0,82,20.7,0,0,1,0,384,0,0,0,0,0,58,0,1,0,0,,,,,385,
+busy_but_safe,laluaniq_constant_rate,0,,0,82,20.7,0,0,1,0,384,0,0,0,0,0,58,0,1,0,0,,,,,385,
+stale_feed,do_nothing,127,,0,407,45.9,0,1,668,140,536,0,0,0,0,0,0,374,294,0,0,09:38,09:40,,,1204,
+stale_feed,reactive,91,-1,203,387,40.7,0,1,509,96,600,0,0,0,0,80,0,335,174,81,2,09:38,09:40,09:41,12:01,1204,09:51 open_counter; 13:26 stand down open_counter
+stale_feed,fixed_cap_50,0,,0,50,18.3,0,0,1,0,473,730,0,0,0,0,0,0,1,0,0,,,,,1204,07:00 queue_cap
+stale_feed,laluaniq,0,34,0,37,7.7,0,0,0,0,600,0,656,95,502,150,0,0,0,3,1,,,09:06,13:40,1204,09:06 timed_tickets; 13:39 stand down timed_tickets
+stale_feed,laluaniq_constant_rate,21,10,32,150,22.3,0,0,11,30,600,0,538,79,478,270,0,2,9,30,1,09:38,09:40,09:30,12:59,1204,09:30 timed_tickets; 09:36 reroute; 09:37 open_counter; 10:32 stand down open_counter; 13:00 stand down timed_tickets
+small_launch,do_nothing,0,,0,67,17.5,0,0,1,0,376,0,0,0,0,0,0,0,1,0,0,,,,,377,
+small_launch,reactive,0,,0,67,17.5,0,0,1,0,376,0,0,0,0,0,0,0,1,0,0,,,,,377,
+small_launch,fixed_cap_50,0,,0,50,14.4,0,0,0,0,356,21,0,0,0,0,0,0,0,0,0,,,,,377,07:00 queue_cap
+small_launch,laluaniq,0,,16,59,11.8,1,0,0,0,377,0,0,0,0,80,0,0,0,0,1,,,09:51,,377,09:51 open_counter; 10:19 stand down open_counter
+small_launch,laluaniq_constant_rate,0,,0,67,17.5,0,0,1,0,376,0,0,0,0,0,0,0,1,0,0,,,,,377,
