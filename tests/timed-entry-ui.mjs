@@ -42,6 +42,11 @@ try {
   await visitor.goto(BASE + "/timed-entry");
   await visitor.getByText("The supervisor has not opened timed entry yet. Please wait for approval.").waitFor({ timeout: 30000 });
   await staff.goto(BASE + "/#decide");
+  await staff.getByText("Timed tickets", { exact: true }).first().waitFor();
+  assert.equal(await staff.getByRole("region", { name: "Timed-entry controls", exact: true }).count(), 0);
+  await staff.getByText("Timed tickets", { exact: true }).first().click();
+  await staff.getByRole("button", { name: "Use timed entry", exact: true }).click();
+  assert.equal((await api("/api/state")).approved, false, "Choosing the UI must not approve shared booking state");
   await staff.getByRole("button", { name: "Approve timed entry", exact: true }).click();
   await visitor.getByRole("button", { name: "Confirm booking for 4", exact: true }).waitFor({ timeout: 30000 });
   await visitor.getByRole("button", { name: "3", exact: true }).click();
