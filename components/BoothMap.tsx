@@ -32,7 +32,7 @@ export function BoothMap({s,onClose,counterStatus}:{s:IsoState;onClose:()=>void;
         <button onClick={()=>camera("hall")}>Reset view</button>
       </div>
     </div>
-    <iframe ref={frame} title="JAFlow 40-booth hall with LaluanIQ queue" src="/vision/booth-map/hall.html" onLoad={send}/>
+    <iframe ref={frame} title="JAFlow 40-booth hall with LaluanIQ queue" src="/vision/booth-map/hall" onLoad={send}/>
     <div className="bf-caption">
       <strong>{counterStatus??(s.secondCounter?"2 counters open":s.spareCounter?"1 counter open":"1 counter · spare unavailable")}{s.timedTickets?" · Timed entry":""}{s.extraSpaces>0?" · "+s.extraSpaces+" extra spaces":""}</strong>
       <span>JAFlow hall · 40 booths · Only Pop-up A is simulated{(s.capacity+s.extraSpaces>110||(!s.walkwayUnknown&&s.spill>100)||s.passing>40||s.loiterers>24)?" · Markers sampled":""}</span>
