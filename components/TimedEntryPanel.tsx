@@ -322,7 +322,15 @@ export function TimedEntryPanel({ onExpectedReturns }: { onExpectedReturns?: (n:
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
             <div className="shrink-0">
               {visitorUrl ? (
-                <QRCode text={visitorUrl} scale={4} border={2} />
+                <a
+                  href={visitorUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open visitor booking page"
+                  className="inline-block rounded-lg outline-none ring-offset-2 transition hover:opacity-90 focus-visible:ring-2 focus-visible:ring-navy"
+                >
+                  <QRCode text={visitorUrl} scale={4} border={2} />
+                </a>
               ) : (
                 <div className="h-[148px] w-[148px] rounded-lg bg-slate-100" />
               )}
