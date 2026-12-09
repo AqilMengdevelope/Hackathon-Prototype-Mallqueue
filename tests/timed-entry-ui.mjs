@@ -67,7 +67,7 @@ try {
   assert.equal(checked.window.remaining, 9);
   assert.deepEqual(checked.departuresConfirmed, [booking.code]);
   console.log("PASS staff lookup, departure confirmation, clock preset and group check-in shared with visitor");
-  const iframe = staff.locator('iframe[title="JAFlow 40-booth hall with LaluanIQ queue"]');
+  const iframe = staff.locator('iframe[title="JAFlow 40-booth hall with Jafaluan queue"]');
   await iframe.waitFor();
   const frame = await (await iframe.elementHandle()).contentFrame();
   await frame.waitForURL("**/vision/booth-map/hall");

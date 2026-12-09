@@ -15,12 +15,12 @@ const SCENARIO_NAME: Record<string, string> = {
 
 const TAKEAWAY: Record<string, string> = {
   big_launch:
-    "LaluanIQ warns 38 min ahead and starts timed entry before the rush: 0 blocked minutes, all 600 units sold, no second counter. Reactive acts after the walkway is already blocked. The fixed cap keeps the walkway clear but turns 729 people away and sells 447.",
+    "Jafaluan warns 38 min ahead and starts timed entry before the rush: 0 blocked minutes, all 600 units sold, no second counter. Reactive acts after the walkway is already blocked. The fixed cap keeps the walkway clear but turns 729 people away and sells 447.",
   stale_feed:
-    "Same rush with the walkway camera down for 10 minutes. LaluanIQ shows the walkway as UNKNOWN (never zero), asks staff to confirm, and the result holds.",
-  busy_but_safe: "A crowded day with groups chatting near the entrance. The queue never fills its area, so LaluanIQ raises no alert. The fixed cap turns people away for nothing.",
+    "Same rush with the walkway camera down for 10 minutes. Jafaluan shows the walkway as UNKNOWN (never zero), asks staff to confirm, and the result holds.",
+  busy_but_safe: "A crowded day with groups chatting near the entrance. The queue never fills its area, so Jafaluan raises no alert. The fixed cap turns people away for nothing.",
   small_launch:
-    "An honest tie: nothing spills. LaluanIQ opens a counter it didn't need (one false alert, RM80). The fixed cap turns 21 people away. Doing nothing is fine here.",
+    "An honest tie: nothing spills. Jafaluan opens a counter it didn't need (one false alert, RM80). The fixed cap turns 21 people away. Doing nothing is fine here.",
 };
 
 function MetricBars({ title, rows, metric, unit, labels }: { title: string; rows: SummaryRow[]; metric: keyof SummaryRow; unit: string; labels: Record<string, string> }) {
@@ -65,7 +65,7 @@ export function ResultsView({ index, summary }: { index: Index; summary: Summary
 function LaunchOutcomes({index,summary}:{index:Index;summary:SummaryRow[]}) {
   const [scenario, setScenario] = useState("big_launch");
   const order = ["do_nothing", "reactive", "fixed_cap_50", "laluaniq", "laluaniq_constant_rate"];
-  const labels: Record<string, string> = { ...index.policies, laluaniq_constant_rate: "LaluanIQ, simple forecast" };
+  const labels: Record<string, string> = { ...index.policies, laluaniq_constant_rate: "Jafaluan, simple forecast" };
   const rows = order.map((p) => summary.find((r) => r.scenario === scenario && r.policy === p)).filter(Boolean) as SummaryRow[];
   const main = rows.filter((r) => ["reactive", "fixed_cap_50", "laluaniq"].includes(r.policy));
   const fmtWarn = (v: number | null) => (v === null ? "–" : v < 0 ? `${v} (late)` : `${v}`);
@@ -149,7 +149,7 @@ function LaunchOutcomes({index,summary}:{index:Index;summary:SummaryRow[]}) {
       </Card>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card title="What LaluanIQ keeps, and why" label={null}>
+        <Card title="What Jafaluan keeps, and why" label={null}>
           <ul className="list-disc space-y-1.5 pl-5 text-sm text-slate-700">
             <li>
               <b>Kept:</b> counts per zone per minute (waiting, arrivals, passing through, seconds of walkway overlap), the camera&apos;s last frame time, feed status

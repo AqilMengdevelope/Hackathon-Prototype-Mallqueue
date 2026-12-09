@@ -3,6 +3,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { clockLabel, filterVendors, sampleCategories, sampleVendors, statusWord, visibleItems, type ShelfItem, type ShelfVendor, type StockStatus } from "../lib/shelf";
 import "./Shelf.css";
+import BrandLogo from "./BrandLogo";
 
 type StockInfo = {
   minutes: number;
@@ -33,10 +34,6 @@ function ProductIcon({ name, category }: { name: string; category: number }) {
   else if (category === 7) paths = <><path d="M3 12h18a9 9 0 0 1-18 0zM8 21h8M8 9V6M12 9V3M16 9V6" /></>;
   else paths = <><path d="m3 7 9-4 9 4v12l-9 3-9-3V7zM3 7l9 4 9-4M12 11v11M8 5l9 4" /></>;
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths}</svg>;
-}
-
-function ShelfMark() {
-  return <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M5 22c5 0 6-12 11-12s6 12 11 12" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" /><circle cx="5" cy="22" r="2.5" fill="currentColor" /><circle cx="27" cy="22" r="2.5" fill="currentColor" /><path d="M16 4v6M13 7h6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>;
 }
 
 function SearchIcon() {
@@ -119,7 +116,7 @@ export default function Shelf({ embedded = false, minutes }: { embedded?: boolea
   }, [minutes, queryMinutes, ready, refreshKey]);
 
   const forecastStatus: StockStatus = stock?.stock.status === "sold_out" ? "out" : stock?.stock.status === "low" ? "low" : "ok";
-  const launchRows: ShelfVendor[] = stock ? [{ category: 0, booth: "LAUNCH", vendor: "LaluanIQ launch counter", sample: false, status: forecastStatus, items: [{ name: "Launch item (aggregate stock)", left: stock.stock.left, total: stock.stock.total, status: forecastStatus }] }] : [];
+  const launchRows: ShelfVendor[] = stock ? [{ category: 0, booth: "LAUNCH", vendor: "Jafaluan launch counter", sample: false, status: forecastStatus, items: [{ name: "Launch item (aggregate stock)", left: stock.stock.left, total: stock.stock.total, status: forecastStatus }] }] : [];
   const rows = source === "market" ? sampleVendors : launchRows;
   const categories = source === "market" ? sampleCategories : [{ name: "Launch inventory", color: "#2fa3c4" }];
   const options = rows.filter((r) => category === "" || r.category === Number(category));
@@ -165,7 +162,7 @@ export default function Shelf({ embedded = false, minutes }: { embedded?: boolea
   return <section className={`shelf-ui ${embedded ? "sh-embedded" : "sh-page"}`} aria-label="Product shelf checker">
     <div className="sh-wrap">
       <header className="sh-header">
-        <a className="sh-brand" href={embedded ? shelfHref : "/shelf"} aria-label="LaluanIQ shelf home"><span className="sh-brand-mark"><ShelfMark /></span><span>Laluan<span className="sh-brand-accent">IQ</span><small>THE VISITOR COMPANION</small></span></a>
+        <a className="sh-brand" href={embedded ? shelfHref : "/shelf"} aria-label="Jafaluan shelf home"><BrandLogo variant="shelf" /><small>THE VISITOR COMPANION</small></a>
         <a className="sh-ticket" href={embedded ? shelfHref : "/timed-entry"}>{embedded ? "Full shelf view" : "My ticket"} <span aria-hidden="true">↗</span></a>
       </header>
 
@@ -246,7 +243,7 @@ export default function Shelf({ embedded = false, minutes }: { embedded?: boolea
         <dl><div><dt>Selling rate at snapshot</dt><dd>{stock.stock.perMin} units/min</dd></div><div><dt>People holding return slots</dt><dd>{stock.slot.deferred}</dd></div><div><dt>Slots left in simulation</dt><dd>{stock.slot.slotsLeft ?? "Not available"}</dd></div></dl>
         <p className="sh-muted">A guide, not a promise — stock can run out before you walk over.</p>
       </div>}
-      {!embedded && <footer className="sh-footer">LaluanIQ · Sample market + simulated launch forecast. No real purchases or stock reservations.</footer>}
+      {!embedded && <footer className="sh-footer">Jafaluan · Sample market + simulated launch forecast. No real purchases or stock reservations.</footer>}
     </div>
   </section>;
 }

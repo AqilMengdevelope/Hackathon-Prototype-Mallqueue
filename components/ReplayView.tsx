@@ -23,7 +23,7 @@ const POLICY_HELP: Record<string, string> = {
   reactive: "A person notices once the walkway is blocked and requests a counter about 10 min later.",
   fixed_cap_50: "A fixed rule: never more than 50 in the queue; later arrivals are turned away.",
   laluaniq: "Forecasts the spill, compares actions, and the supervisor approves the cheapest one in time.",
-  laluaniq_constant_rate: "LaluanIQ with the simple constant-rate forecast, to show why the launch-pattern forecast matters.",
+  laluaniq_constant_rate: "Jafaluan with the simple constant-rate forecast, to show why the launch-pattern forecast matters.",
 };
 
 const ACTION_NAME: Record<string, string> = {
@@ -268,7 +268,7 @@ export function ReplayView({ index, params }: { index: Index; params: Params }) 
                   onClick={() => setPolicy(p)}
                   className={`rounded-md border px-2.5 py-1.5 text-sm ${p === policy ? "border-navy bg-navy font-semibold text-white" : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}
                 >
-                  {p === "laluaniq_constant_rate" ? "LaluanIQ, simple forecast" : index.policies[p]}
+                  {p === "laluaniq_constant_rate" ? "Jafaluan, simple forecast" : index.policies[p]}
                 </button>
               ))}
             </div>
@@ -464,7 +464,7 @@ export function ReplayView({ index, params }: { index: Index; params: Params }) 
       </Card>
 
       {decision && (
-        <Card title={`Options LaluanIQ compared at ${decision.now_clock}`} label="REPLAY · SIMULATED" right={decision.approved ? <span className="text-xs text-slate-600">Supervisor approved: <b>{decision.approved}</b></span> : null}>
+        <Card title={`Options Jafaluan compared at ${decision.now_clock}`} label="REPLAY · SIMULATED" right={decision.approved ? <span className="text-xs text-slate-600">Supervisor approved: <b>{decision.approved}</b></span> : null}>
           <OptionsTable options={decision.options} recommendedIds={decision.recommendation.ids} noSpill={decision.reach_at_clock === null} />
           <p className="mt-2 text-sm text-slate-700">{decision.recommendation.why}</p>
         </Card>

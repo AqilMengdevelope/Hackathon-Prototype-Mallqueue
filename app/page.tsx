@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import VisionView from "@/components/VisionView";
+import BrandLogo from "@/components/BrandLogo";
 import { DecideView } from "@/components/DecideView";
 import { ReplayView } from "@/components/ReplayView";
 import { ResultsView } from "@/components/ResultsView";
@@ -15,22 +16,6 @@ const TABS = [
 ] as const;
 
 type Tab = (typeof TABS)[number]["id"];
-
-function Logo() {
-  return (
-    <div className="flex items-center gap-2.5">
-      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden>
-        <path d="M4 22c5 0 6-12 12-12s7 12 12 12" stroke="#2dd4bf" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="4" cy="22" r="3" fill="#2dd4bf" />
-        <circle cx="28" cy="22" r="3" fill="#2dd4bf" />
-        <path d="M16 4v6M13 7h6" stroke="#2dd4bf" strokeWidth="2.5" strokeLinecap="round" />
-      </svg>
-      <span className="text-2xl font-bold tracking-tight text-white">
-        Laluan<span className="text-[#2dd4bf]">IQ</span>
-      </span>
-    </div>
-  );
-}
 
 export default function Page() {
   const [tab, showTab] = useState<Tab>("decide");
@@ -55,7 +40,7 @@ export default function Page() {
     <div className="min-h-screen">
       <header className="bg-navy text-white">
         <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
-          <Logo />
+          <BrandLogo />
           <span className="hidden h-7 w-px bg-white/20 sm:block" />
           <span className="text-white/80">Operations dashboard</span>
           <nav className="flex gap-1" aria-label="Views">

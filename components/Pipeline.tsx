@@ -11,10 +11,10 @@ const DOT: Record<Stage["level"], string> = {
 };
 const ICON: Record<Stage["level"], string> = { ok: "✓", watch: "!", alert: "▲", unknown: "?", idle: "·" };
 
-/** The LaluanIQ flow, left to right, with where this situation stands at each step. */
+/** The Jafaluan flow, left to right, with where this situation stands at each step. */
 export function Pipeline({ stages }: { stages: Stage[] }) {
   return (
-    <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8" aria-label="How LaluanIQ handles this">
+    <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8" aria-label="How Jafaluan handles this">
       {stages.map((s, i) => (
         <li
           key={s.name}

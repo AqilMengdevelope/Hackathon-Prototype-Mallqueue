@@ -126,7 +126,7 @@ export default function VisionView({onCount}:{onCount:(v:number)=>void}){
    <article><header><b>Manual spot check</b><span>{checked.length} saved</span></header><div className="vbody">
    <p>Pause the clip and count the people inside the zone.</p><div className="vtools"><input type="number" min="0" aria-label="Manual count" placeholder="Your count" value={manual} onChange={e=>mark(e.target.value)}/><button disabled={!paused||!valid||manual===""||+manual<0||!Number.isInteger(+manual)} onClick={record}>Check frame</button></div>
    {checked.length>0&&<><p>Mean absolute error <b>{(checked.reduce((a,x)=>a+Math.abs(x.ai-x.manual),0)/checked.length).toFixed(2)} people</b></p>
-   <button className="wide" onClick={()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([["seconds,visible_detected,manual",...checked.map(x=>[x.time,x.ai,x.manual].join(","))].join(String.fromCharCode(10))],{type:"text/csv"}));a.download="LaluanIQ-count-check.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}}>Export checks as CSV</button></>}</div></article></aside>
+   <button className="wide" onClick={()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([["seconds,visible_detected,manual",...checked.map(x=>[x.time,x.ai,x.manual].join(","))].join(String.fromCharCode(10))],{type:"text/csv"}));a.download="Jafaluan-count-check.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}}>Export checks as CSV</button></>}</div></article></aside>
   </div>
  </section>
 }

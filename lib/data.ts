@@ -153,7 +153,8 @@ export function loadJSON<T>(file: string): Promise<T> {
       file,
       fetch(`/data/${file}`).then((r) => {
         if (!r.ok) throw new Error(`Could not load ${file} (${r.status})`);
-        return r.json();
+        // Rebrand human-readable simulation descriptions without changing policy IDs.
+        return r.text().then((text) => JSON.parse(text.replaceAll("LaluanIQ", "Jafaluan")));
       }),
     );
   }

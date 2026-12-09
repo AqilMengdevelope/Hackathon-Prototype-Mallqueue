@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import Shelf from "../../components/Shelf";
+import BrandLogo from "../../components/BrandLogo";
 import { readApiResponse, apiErrorMessage } from "../../lib/api-client";
 
 type Window = {
@@ -161,14 +162,9 @@ export default function TimedEntryPage() {
       <div className="te-wrap">
         {/* Header */}
         <div style={{ textAlign: "center", marginBottom: 20 }}>
-          <svg width="40" height="40" viewBox="0 0 32 32" fill="none" style={{ margin: "0 auto" }}>
-            <path d="M4 22c5 0 6-12 12-12s7 12 12 12" stroke="#2dd4bf" strokeWidth="3" strokeLinecap="round" />
-            <circle cx="4" cy="22" r="3" fill="#2dd4bf" />
-            <circle cx="28" cy="22" r="3" fill="#2dd4bf" />
-            <path d="M16 4v6M13 7h6" stroke="#2dd4bf" strokeWidth="2.5" strokeLinecap="round" />
-          </svg>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: "#0b1f3a", marginTop: 8 }}>
-            Laluan<span style={{ color: "#2dd4bf" }}>IQ</span> · Timed Entry
+          <BrandLogo variant="visitor" />
+          <h1 style={{ fontSize: 22, fontWeight: 700, color: "#0b1f3a", marginTop: 12 }}>
+            Timed Entry
           </h1>
           <p style={{ fontSize: 13, color: "#64748b", marginTop: 4 }}>Book your return slot</p>
           {simClock && (
@@ -332,7 +328,7 @@ export default function TimedEntryPage() {
               <div className="te-sms">
                 <div className="te-sms-label">Simulated SMS</div>
                 <div style={{ fontSize: 14, color: "#334155", marginTop: 6 }}>
-                  LaluanIQ: Your timed entry is confirmed. Code <strong>{booking.code}</strong>. Return window: <strong>{booking.windowLabel}</strong>. Party of <strong>{booking.partySize}</strong>. Show this code at check-in.
+                  Jafaluan: Your timed entry is confirmed. Code <strong>{booking.code}</strong>. Return window: <strong>{booking.windowLabel}</strong>. Party of <strong>{booking.partySize}</strong>. Show this code at check-in.
                 </div>
                 <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 6 }}>
                   This is a simulated SMS displayed on screen only. No real text message was sent.
