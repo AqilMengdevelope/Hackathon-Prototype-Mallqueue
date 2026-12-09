@@ -79,7 +79,7 @@ header nav{flex-wrap:wrap}
 @media(min-width:950px) and (max-height:800px){.vision .vhead{margin-bottom:12px}.vision h1{font-size:24px}.vision header,.vision .transport{padding:9px 16px}.vision .vgrid{grid-template-columns:minmax(0,1.88fr) minmax(315px,1fr);gap:16px}.vision .vbody{padding:12px 16px;gap:10px}.vision button,.vision .upload{padding:7px 12px}.vision .hint{font-size:13px}.vision .readout{padding:6px 16px}}
 @media(min-width:950px) and (max-width:1150px){header>div>span.text-white\/80{display:none}}
 
-/* JAFlow hall and the existing decision-desk camera controls */
+/* Jafaluan hall and the existing decision-desk camera controls */
 .bf-actions,.bf-views,.bf-toolbar,.bf-toolbar>div,.bf-caption{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .bf-actions{margin-left:auto}
 .bf-toolbar,.bf-caption{justify-content:space-between}

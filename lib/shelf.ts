@@ -1,4 +1,4 @@
-// Public JAFlow reference catalog, explicitly SAMPLE, never launch inventory.
+// Public booth-flow reference catalog, explicitly SAMPLE, never launch inventory.
 // Counts are a fixed reference snapshot; no vendor feed or stock reservation is implied.
 export type StockStatus = "ok" | "low" | "out" | "partial";
 export type ShelfItem = { name: string; left: number; total: number; status: StockStatus };

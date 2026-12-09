@@ -1,5 +1,5 @@
 // Map adapted from fatinfaziana/booth-flow, index.html (bca7172).
-// JAFlow team: Jin Chun, Aqil and Fatin. The timeline and queue are controlled by LaluanIQ.
+// Original map team: Jin Chun, Aqil and Fatin. The timeline and queue are controlled by Jafaluan.
 function makeScene(canvas){
 const dark=false;
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
@@ -61,7 +61,7 @@ function boothMesh(b,parent){
   return lamp;
 }
 FLOW_B.forEach(b=>boothMesh(b,flowG));
-// JAFlow: loop aisle with arrows, cell tints, gates, lounge
+// Jafaluan: loop aisle with arrows, cell tints, gates, lounge
 const aisleM=mat(dark?0x3a4247:0xf6f2e8);
 const crossM=mat(0x3aa860,{emissive:0x3aa860,emissiveIntensity:.15,transparent:true,opacity:.3});
 for(const e of EDGES){if(!["leg","turn","cross"].includes(e.type))continue;const A=NODES[e.a],B=NODES[e.b],h=Math.abs(e.d.x)>.5;

@@ -1,6 +1,6 @@
 // Map adapted from fatinfaziana/booth-flow, index.html (bca7172).
-// JAFlow team: Jin Chun, Aqil and Fatin. The timeline and queue are controlled by LaluanIQ.
-const CATS=[  // booth categories typical of Malaysian mall events, in walking order along the JAFlow route
+// Original map team: Jin Chun, Aqil and Fatin. The timeline and queue are controlled by Jafaluan.
+const CATS=[  // booth categories typical of Malaysian mall events, in walking order along the Jafaluan route
   {n:"Beverages",ab:"BV",col:0x2fa3c4,css:"#2fa3c4",svc:1.5,p:.5},
   {n:"Fashion & Apparel",ab:"FA",col:0xd9708a,css:"#d9708a",svc:5,p:.45},
   {n:"Beauty & Skincare",ab:"BS",col:0xb36bd1,css:"#b36bd1",svc:5,p:.4},
@@ -15,7 +15,7 @@ const P=(x,z)=>({x,z});
 const HALL={w:52,d:34};                       // metres; the front edge (z=+HZ) opens onto the main mall corridor
 const HX=HALL.w/2, HZ=HALL.d/2, HALL_A=HALL.w*HALL.d;
 const AISLE=3.5, BW=3, BD=2.5;                // aisle width, booth width and depth
-// JAFlow: one-way serpentine of 4 aisles (down, up, down, up) plus a one-way shortcut aisle across the middle (left → right)
+// Jafaluan: one-way serpentine of 4 aisles (down, up, down, up) plus a one-way shortcut aisle across the middle (left → right)
 const LX=[-21,-12.5,-4,4.5], ZF=HZ-3, ZB=-13, ZM=(ZF+ZB)/2;
 // booths on each aisle, split into the half before and the half after the shortcut, in walking order: [category, count]
 // (at most 6 booths per half; even counts, booths face each other in pairs)
